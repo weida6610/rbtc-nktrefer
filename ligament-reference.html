@@ -873,9 +873,18 @@
 
   let selected = '';
   const requestedStructure = new URLSearchParams(window.location.search).get('structure');
-  if (['ACL', 'PCL', 'MCL', 'LCL'].includes(requestedStructure)) {
+  const kneeStructureSearch = {
+    patellarTendon: '髕骨韌帶',
+    medialRetinaculum: '髕骨內側支持帶',
+    lateralRetinaculum: '髕骨外側支持帶',
+    anteriorTibFib: '近端前側脛腓韌帶',
+    posteriorTibFib: '近端後側脛腓韌帶',
+  };
+  const kneeSearch = ['ACL', 'PCL', 'MCL', 'LCL'].includes(requestedStructure) ? requestedStructure :
+    typeof kneeStructureSearch[requestedStructure] === 'string' ? kneeStructureSearch[requestedStructure] : '';
+  if (kneeSearch) {
     selected = 'knee';
-    query.value = requestedStructure;
+    query.value = kneeSearch;
   }
   const buttons = [{ id: '', name: '全部' }, ...data.regions].map(({ id, name }) => {
     const button = element('button', name);

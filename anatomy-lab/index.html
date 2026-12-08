@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="以互動 3D 右膝模型學習 ACL、PCL、MCL、LCL 與下肢連動與 RBTC 功能訓練。">
+  <meta name="description" content="以互動 3D 模型學習脛股、髕股、近端脛腓關節及下肢連動。">
   <meta name="theme-color" content="#1f3d46">
   <title>膝關節｜RBTC Dynamic Anatomy Lab</title>
   <link rel="icon" href="data:,">
@@ -27,7 +27,6 @@
       <button type="button" data-step="NKT" aria-pressed="false">NKT <span>檢測</span></button>
       <button type="button" data-step="Correction" aria-pressed="false">Correction <span>修正</span></button>
       <button type="button" data-step="Training" aria-pressed="false">Training <span>訓練</span></button>
-      <button type="button" data-step="Retest" aria-pressed="false">Retest <span>重測</span></button>
     </div>
   </nav>
   <main class="wrap">
@@ -35,14 +34,18 @@
       <div>
         <p class="overline">KNEE JOINT <span aria-hidden="true">/</span> LOWER LIMB</p>
         <h1 id="lesson-title">右膝關節</h1>
-        <p id="lesson-summary">以股骨、脛骨和髕骨建立方向感，觀察 ACL、PCL 的交叉走向。</p>
+        <p id="lesson-summary">探索脛股、髕股與近端脛腓關節的韌帶和支持帶。</p>
       </div>
-      <div class="seg topics" id="topics" aria-label="選擇解剖主題">
+      <div class="topic-picker">
+        <div class="seg topics" id="topics" aria-label="選擇脛股關節主題">
         <button type="button" data-topic="normal" aria-pressed="true">Normal Knee</button>
         <button type="button" data-topic="ACL" aria-pressed="false">ACL</button>
         <button type="button" data-topic="PCL" aria-pressed="false">PCL</button>
         <button type="button" data-topic="MCL" aria-pressed="false">MCL</button>
         <button type="button" data-topic="LCL" aria-pressed="false">LCL</button>
+        </div>
+        <label class="sr-only" for="soft-topic">其他膝部韌帶與支持帶</label>
+        <select id="soft-topic" aria-label="其他膝部韌帶與支持帶"></select>
       </div>
     </div>
     <div class="lab-grid">
@@ -59,7 +62,7 @@
             <button type="button" data-model="knee" aria-pressed="true">膝部近景</button>
             <button type="button" data-model="chain" aria-pressed="false" disabled>下肢連動</button>
           </div>
-          <span id="model-note" class="fine">右膝 · ACL / PCL / MCL / LCL</span>
+          <span id="model-note" class="fine">右膝 · 三個關節區域</span>
         </div>
         <div class="stage" id="stage">
           <div class="panes">
@@ -75,7 +78,7 @@
             <button type="button" data-view="medial" aria-pressed="false">內側</button>
             <button type="button" data-view="lateral" aria-pressed="false">外側</button>
           </div>
-          <span id="guide-legend" hidden><b>青</b> 滑動 · <b>金</b> 位移偏差 · <b>紫</b> 旋轉 · <b>橘</b> 內外翻</span>
+          <span id="guide-legend" hidden><b>青</b> 滑動 · <b>金</b> 位移偏差 · <b>紫</b> 旋轉 · <b>橘</b> 內外翻 <span id="local-guide-legend" hidden></span></span>
           <span class="gesture-desktop">拖曳旋轉 · 滾輪縮放 · 右鍵平移</span>
           <span class="gesture-mobile">單指旋轉 · 雙指縮放／平移</span>
         </div>
@@ -120,6 +123,11 @@
             <input id="angle" type="range" min="0" max="105" step="1" value="22">
             <div class="range-axis"><span>伸直 0°</span><span>105°</span></div>
           </div>
+          <section class="local-panel" id="local-panel" hidden>
+            <h3 id="local-title"></h3>
+            <div id="local-sliders"></div>
+            <p class="fine" id="local-note"></p>
+          </section>
           <div class="slider">
             <label for="ap">脛骨前後位移 <output id="ap-readout">0</output></label>
             <input id="ap" type="range" min="-100" max="100" step="1" value="0">
@@ -152,6 +160,7 @@
         <details class="layers" id="layers">
           <summary>解剖圖層</summary>
           <div class="layers-inner">
+            <button type="button" class="text-button" id="show-all-ligaments">顯示全部韌帶與支持帶</button>
             <div id="structure-list"></div>
             <label class="slider opacity" for="bone-opacity"><span>骨骼不透明度</span><output id="bone-opacity-readout">100%</output>
               <input type="range" min="12" max="100" value="100" id="bone-opacity"></label>

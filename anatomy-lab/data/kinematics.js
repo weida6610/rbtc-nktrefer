@@ -1,3 +1,5 @@
+import { kneeTissues, softTissueScenarios } from './knee-soft-tissues.js';
+
 // Scene axes: +X medial, +Y superior, +Z anterior on the right knee.
 // Offsets use scene units. Sliders display normalized teaching controls.
 export const motion = {
@@ -7,10 +9,15 @@ export const motion = {
   glideScale: 0.11,
   rotationScale: 10,
   coronalScale: 11,
+  patellaShiftScale: 0.14,
+  patellaTiltScale: 15,
+  fibulaGlideScale: 0.054,
+  fibulaTurnScale: 4,
   startAngle: 22,
 };
 
 export const structures = {
+  ...kneeTissues,
   femur: { name: '股骨', en: 'Femur', anchor: [0.08, 0.71, 0.08] },
   tibia: { name: '脛骨', en: 'Tibia', anchor: [0.18, -0.87, 0.15] },
   fibula: { name: '腓骨', en: 'Fibula', anchor: [-0.36, -0.68, -0.13] },
@@ -39,9 +46,10 @@ export const structures = {
   lateralMeniscus: { name: '外側半月板', en: 'Lateral meniscus', center: [-0.176, -0.226, 0.018], radii: [0.174, 0.208], open: 0 },
 };
 
-export const ligaments = Object.keys(structures).filter(id => structures[id].femur);
+export const ligaments = Object.keys(structures).filter(id => structures[id].femur || structures[id].start);
 
 export const scenarios = {
+  ...softTissueScenarios,
   ACL: [
     { id: 'ACL-01', title: '過度脛骨前移', en: 'Excessive Anterior Tibial Translation', angle: 30, ap: 0.87, rotation: 0, focus: 'anterior',
       description: '在相同屈曲角度下，對照脛骨相對股骨的前向偏移與 ACL 幾何長度變化。' },
@@ -89,13 +97,14 @@ const envelope = {
 };
 
 export function pose(state, mode) {
-  const { angle, ap, rotation, coronal = 0, scenario, hyper } = state;
+  const { angle, ap = 0, rotation = 0, coronal = 0, scenario, hyper } = state;
   const phase = state.useChainDemo ? 1 : (envelope[scenario?.profile]?.(angle) ?? 1);
   const correction = mode === 'Correction' ? 0.25 : 1;
   const weight = mode === 'Normal' ? 0 : correction;
   const bias = ap * motion.glideScale * phase * weight;
   const spin = rotation * motion.rotationScale * phase * weight;
   const terminal = 1 - smoothstep(angle / motion.unlockWindow);
+  const patellaSupport = 1 - 0.72 * smoothstep((angle - 19) / 51);
   return {
     angle: angle - (hyper ? (scenario?.hyper ?? 0) * terminal * weight : 0),
     nominalAngle: angle,
@@ -104,6 +113,10 @@ export function pose(state, mode) {
     bias,
     rotationBias: spin,
     coronal: coronal * motion.coronalScale * phase * weight,
+    patellaShift: (state.patellaShift ?? 0) * motion.patellaShiftScale * patellaSupport * weight,
+    patellaTilt: (state.patellaTilt ?? 0) * motion.patellaTiltScale * patellaSupport * weight,
+    fibulaGlide: (state.fibulaGlide ?? 0) * motion.fibulaGlideScale * weight,
+    fibulaTurn: (state.fibulaTurn ?? 0) * motion.fibulaTurnScale * weight,
   };
 }
 

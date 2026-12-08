@@ -2,6 +2,7 @@ import { anatomy, assessments, sources, modelNote, lengthNote, professional } fr
 import { arthrokinematics, ligaments, motion, scenarios, structures } from './data/kinematics.js';
 import { exerciseCues, goals, training } from './data/training.js';
 import { chainControls, chainDemos, chainStructures } from './data/lower-chain.js';
+import { kneeTopics, localControls } from './data/knee-soft-tissues.js';
 import { createViewer } from './viewer.js';
 
 const el = id => document.getElementById(id);
@@ -14,33 +15,26 @@ const steps = {
   NKT: 'NKT Assessment',
   Correction: '修正方針',
   Training: '訓練策略',
-  Retest: '重新檢測',
 };
 const stepOrder = Object.keys(steps);
 const collateral = topic => topic === 'MCL' || topic === 'LCL';
-const kneeView = () => state.topic === 'MCL' ? 'medialOblique' : 'oblique';
-const visibleByDefault = Object.fromEntries(Object.keys({ ...structures, ...chainStructures }).map(id => [id, !collateral(id)]));
+const cruciate = id => id === 'ACL' || id === 'PCL';
+const trainingTopics = [...['ACL', 'PCL', 'MCL', 'LCL'], ...Object.keys(kneeTopics)];
+const kneeGroups = {
+  patellofemoral: { name: '髕股關節', note: '位移相對股骨。旋轉與平移使用無單位的教學刻度。', arrow: ' · 粉 髕骨平移' },
+  tibiofibular: { name: '近端脛腓關節', note: '以脛骨為參照，局部滑移幅度經過教學放大。', arrow: ' · 綠 腓骨頭滑移' },
+};
+const visibleByDefault = Object.fromEntries(Object.keys({ ...structures, ...chainStructures }).map(id => [id, !ligaments.includes(id) || cruciate(id)]));
 const state = {
   step: 'Anatomy', topic: 'normal', mode: 'Normal', chain: 'OKC', direction: 'flexion',
   compare: false, angle: motion.startAngle, ap: 0, rotation: 0, coronal: 0, playing: false, hyper: false,
-  model: 'knee', chainDemo: 'reference', useChainDemo: false,
+  model: 'knee', kneeView: 'oblique', chainDemo: 'reference', useChainDemo: false,
   scenario: null, highlight: null, boneOpacity: 1, ligamentOpacity: Object.fromEntries(ligaments.map(id => [id, 1])),
   visible: { ...visibleByDefault },
   boneLabels: true, ligamentLabels: true, attachments: false, arrows: false, lengthColors: false,
   role: 'compensator', goal: 'anterior', focus: 'ACL', levels: {}, expanded: new Set(),
 };
-const outcomes = { Improved: '改善', Unchanged: '無變化', Worsened: '變差' };
 const poseNames = { Normal: '正常', Dysfunction: '異常', Correction: '修正示意' };
-const retestItems = [
-  ['nkt', '原始 NKT Test'],
-  ['knee', '主動 Knee Flexion／Extension'],
-  ['balance', '單腳承重'],
-  ['transfer', 'Weight Transfer 前後重量轉移'],
-  ['movement', 'Squat／RFESS 動作品質'],
-  ['symptom', '症狀與感覺'],
-];
-const redFlags = ['疼痛加劇', '明顯關節不穩', '反覆腫脹', '鎖住', '疑似韌帶損傷'];
-const storageKey = 'rbtc.knee.retest.v1';
 const originalIndex = location.pathname.includes('/anatomy-lab/')
   ? new URL('../ligament-reference.html', import.meta.url)
   : new URL('https://nkt-refer.rbtctw.com/ligament-reference.html');
@@ -50,6 +44,8 @@ let lastTime = 0;
 let lastReading = '';
 let previousChain = 'OKC';
 const chainSliderIds = Object.keys(chainControls);
+const localSliderIds = Object.keys(localControls);
+const offsetSliders = [...chainSliderIds, ...localSliderIds];
 
 
 function indexUrl(topic) {
@@ -84,7 +80,7 @@ function updateSliders() {
   el('rotation-readout').value = signed(Math.round(state.rotation * 100));
   el('coronal').value = Math.round(state.coronal * 100);
   el('coronal-readout').value = signed(Math.round(state.coronal * 100));
-  for (const key of chainSliderIds) {
+  for (const key of offsetSliders) {
     const value = Math.round((state[key] ?? 0) * 100);
     el(key).value = value;
     el(key + '-readout').value = signed(value);
@@ -106,6 +102,7 @@ function setPlaying(playing) {
 function renderControls() {
   selectPressed('workflow', 'step', state.step);
   selectPressed('topics', 'topic', state.topic);
+  el('soft-topic').value = kneeTopics[state.topic] ? state.topic : '';
   selectPressed('chains', 'chain', state.chain);
   selectPressed('directions', 'direction', state.direction);
   selectPressed('modes', 'mode', state.mode);
@@ -113,12 +110,20 @@ function renderControls() {
   const linked = state.model === 'chain';
   el('chain-panel').hidden = !linked;
   el('chains').querySelector('[data-chain=OKC]').disabled = linked;
-  el('model-note').textContent = linked ? '右足固定 · CKC' : '右膝 · ACL / PCL / MCL / LCL';
+  el('model-note').textContent = linked ? '右足固定 · CKC' : '右膝 · 三個關節區域';
   el('stage').dataset.model = state.model;
   el('chain-demo').value = state.chainDemo;
   el('chain-description').textContent = chainDemos[state.chainDemo].description;
   el('compare-settings').hidden = !state.scenario && !linked;
   el('scenario').hidden = el('scenario-label').hidden = !state.scenario;
+  const groupId = kneeTopics[state.topic]?.group;
+  const group = kneeGroups[groupId];
+  el('local-panel').hidden = !group;
+  el('local-title').textContent = group?.name ?? '';
+  el('local-note').textContent = group?.note ?? '';
+  el('local-guide-legend').hidden = !group;
+  el('local-guide-legend').textContent = group?.arrow ?? '';
+  for (const row of el('local-sliders').querySelectorAll('[data-local-group]')) row.hidden = row.dataset.localGroup !== groupId;
   for (const row of el('structure-list').querySelectorAll('[data-chain-layer]')) row.hidden = !linked;
   el('hyper-row').hidden = !state.scenario?.hyper;
   el('hyper').checked = state.hyper;
@@ -136,10 +141,29 @@ function renderControls() {
   for (const input of el('structure-list').querySelectorAll('[data-visible]')) {
     input.checked = state.visible[input.dataset.visible];
   }
+  syncLayerButton();
   el('bone-opacity').value = state.boneOpacity * 100;
   el('bone-opacity-readout').value = Math.round(state.boneOpacity * 100) + '%';
   updateSliders();
   viewer?.refresh();
+}
+
+function applyTopicVisibility(topic) {
+  for (const id of ligaments) {
+    state.visible[id] = collateral(topic) ? collateral(id) : !kneeTopics[topic] && cruciate(id);
+  }
+  if (kneeTopics[topic]?.group === 'patellofemoral') state.visible.patellarTendon = true;
+  if (topic === 'medialRetinaculum') state.visible.MPFL = true;
+  if (kneeTopics[topic]?.group === 'tibiofibular') {
+    state.visible.anteriorTibFib = true;
+    state.visible.posteriorTibFib = true;
+  }
+  if (topic !== 'normal') state.visible[topic] = true;
+}
+
+function syncLayerButton() {
+  const all = ligaments.every(id => state.visible[id]);
+  el('show-all-ligaments').textContent = all ? '依主題顯示' : '顯示全部韌帶與支持帶';
 }
 
 function updateTopic(topic) {
@@ -150,14 +174,15 @@ function updateTopic(topic) {
   document.querySelectorAll('[data-index-link]').forEach(anchor => { anchor.href = indexUrl(topic); });
   const ligament = topic !== 'normal';
   state.scenario = ligament ? scenarios[topic][0] : null;
-  for (const id of ligaments) state.visible[id] = collateral(topic) ? collateral(id) : !collateral(id);
+  applyTopicVisibility(topic);
   el('scenario').replaceChildren(...(scenarios[topic] ?? []).map(item => new Option(item.id + ' · ' + item.title, item.id)));
+  state.kneeView = kneeTopics[topic]?.view ?? (topic === 'MCL' ? 'medialOblique' : 'oblique');
   state.highlight = ligament ? topic : null;
   if (ligament) {
     state.focus = topic;
     state.visible[topic] = true;
     state.goal = state.scenario.focus;
-    state.boneOpacity = collateral(topic) ? 0.92 : 0.34;
+    state.boneOpacity = collateral(topic) ? 0.92 : kneeTopics[topic] ? 0.88 : 0.34;
     state.attachments = true;
   } else {
     state.boneOpacity = 1;
@@ -169,11 +194,16 @@ function setChainOffsets(demo = {}) {
   for (const key of chainSliderIds) state[key] = demo[key] ?? 0;
 }
 
+function setLocalOffsets(scenario = {}) {
+  for (const key of localSliderIds) state[key] = scenario[key] ?? 0;
+}
+
 function prepareScenario(scenario) {
   state.scenario = scenario;
+  setLocalOffsets(scenario);
   state.angle = scenario.angle;
-  state.ap = scenario.ap;
-  state.rotation = scenario.rotation;
+  state.ap = scenario.ap ?? 0;
+  state.rotation = scenario.rotation ?? 0;
   state.coronal = scenario.coronal ?? 0;
   state.hyper = false;
   state.useChainDemo = false;
@@ -201,12 +231,13 @@ function chooseStep(step, scroll = false) {
     state.ap = 0;
     state.rotation = 0;
     state.coronal = 0;
+    setLocalOffsets();
     state.hyper = false;
     state.arrows = step === 'Kinematics';
   }
   renderControls();
   renderLesson();
-  if (scroll && ['NKT', 'Correction', 'Training', 'Retest'].includes(step)) {
+  if (scroll && ['NKT', 'Correction', 'Training'].includes(step)) {
     el('panel-title').focus({ preventScroll: true });
     el('lesson').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   }
@@ -230,7 +261,7 @@ const dysfunctionPanel = () => {
   const scenario = state.scenario;
   return '<h3>' + scenario.title + '</h3><p class="fine">' + scenario.en + '</p><p>' + scenario.description +
     '</p><p class="note">並排畫面的視角、比例與名目屈曲角度同步。過伸示意會在異常側附加終末角度。' +
-    'Correction 顯示偏差減少後的教學姿勢，修正方向依實際檢測與 Retest 決定。</p>';
+    'Correction 顯示偏差減少後的教學姿勢，修正方向依檢測結果與動作品質選擇。</p>';
 };
 
 function nktPanel() {
@@ -241,7 +272,7 @@ function nktPanel() {
       (state.role === role ? ' selected' : '') + '>' + state.topic + ' 為' + (i ? '被代償者' : '代償者') + '</option>').join('') +
     '</select></div>' + describe([
       ['檢測結果', scenario.result], ['功能假設', scenario.hypothesis], ['動態觀察', scenario.observation],
-      ['相關肌肉', scenario.muscles], ['修正方針', scenario.correction], ['訓練選項', scenario.training], ['Retest', scenario.retest],
+      ['相關肌肉', scenario.muscles], ['修正方針', scenario.correction], ['訓練選項', scenario.training],
     ]) +
     '<button type="button" class="primary" id="use-assessment">依此缺失查看訓練</button>' +
     '<details class="nkt-source"><summary>現有 NKT 索引條目</summary>' + (entry ? describe([
@@ -251,7 +282,7 @@ function nktPanel() {
 }
 
 function correctionPanel() {
-  return '<p>依原始測項和同條件 Retest 比較，選擇要調整的相對位移、旋轉或承重控制。</p>' +
+  return '<p>依檢測結果與動作品質選擇要調整的相對位移、旋轉或承重控制。</p>' +
     describe(anatomy[state.topic].correction) +
     '<button class="primary" type="button" id="view-correction">在 3D 比較修正姿勢</button>';
 }
@@ -264,7 +295,7 @@ function exerciseDetail(id, level) {
   return '<h3>' + escapeHtml(title) + '</h3>' + describe([
     ['動作目的', cues.aim], ['起始擺位', start], ['操作過程', process + slow], ['目標動態', cues.motion],
     ['Coach Cue', cues.cue], ['觀察與常見錯誤', cues.watch], ['退階條件', cues.regress],
-    ['進階條件', advance], ['Retest', cues.retest],
+    ['進階條件', advance],
   ]);
 }
 
@@ -275,9 +306,9 @@ function trainingPanel() {
   return '<div class="inline-controls"><label for="goal" class="form-label">功能缺失</label><select id="goal">' +
     Object.entries(goals).map(([id, item]) => '<option value="' + id + '"' + (id === state.goal ? ' selected' : '') +
       '>' + item.label + '</option>').join('') + '</select><label for="training-focus" class="form-label">觀察焦點</label>' +
-    '<select id="training-focus">' + ligaments.map(id => '<option' + (state.focus === id ? ' selected' : '') + '>' +
-    id + '</option>').join('') + '</select></div>' +
-    '<p>依功能缺失排列候選動作，搭配原始檢測、動作品質與 Retest 選擇等級。Level 是一般訓練進階架構。</p>' +
+    '<select id="training-focus">' + trainingTopics.map(id => '<option value="' + id + '"' + (state.focus === id ? ' selected' : '') + '>' +
+    (kneeTopics[id]?.label ?? id) + '</option>').join('') + '</select></div>' +
+    '<p>依功能缺失排列候選動作，依檢測結果、動作品質與承重耐受度選擇等級。Level 是一般訓練進階架構。</p>' +
     ranked.map(id => {
       const priority = goal.priority.includes(id) ? '優先評估' : goal.supporting.includes(id) ? '輔助動作' : '視情況調整';
       const unsupported = state.focus === 'PCL' && id === 'SLRDL' && priority === '優先評估';
@@ -288,50 +319,8 @@ function trainingPanel() {
           '<button type="button" data-level="' + i + '" aria-pressed="' + (i === level) + '">Level ' + (i + 1) + '</button>').join('') +
         '</div><div class="exercise-detail">' + exerciseDetail(id, level) + '</div>' + (goal.supported && goal.priority.includes(id) ?
           '<p class="fine">針對負重旋轉控制，先評估可維持穩定排列的扶持版本。</p>' : '') +
-        (id === 'SLRDL' && state.focus === 'PCL' ? '<p class="fine">依腿後肌負荷、後沉感和 Retest 評估是否適用。</p>' : '') + '</details>';
+        (id === 'SLRDL' && state.focus === 'PCL' ? '<p class="fine">依腿後肌負荷、後沉感與動作品質評估是否適用。</p>' : '') + '</details>';
     }).join('') + '<p class="note">' + professional + '</p>';
-}
-
-function readRecords() {
-  const result = JSON.parse(localStorage.getItem(storageKey) || '[]');
-  if (!Array.isArray(result)) throw new Error('Invalid Retest storage');
-  return result;
-}
-
-function renderRecords() {
-  const list = el('record-list');
-  if (!list) return;
-  let records;
-  try { records = readRecords(); }
-  catch { list.textContent = '目前無法讀取這個瀏覽器的紀錄。'; return; }
-  list.innerHTML = records.length ? records.slice().reverse().map(entry => {
-    const label = outcomes[entry.result] ?? entry.result;
-    const at = new Intl.DateTimeFormat('zh-TW', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(entry.at));
-    const details = retestItems.filter(([id]) => entry.fields[id]).map(([id, title]) => [title, entry.fields[id]]);
-    if (entry.flags.length) details.push(['觀察警訊', entry.flags.join('、')]);
-    return '<details class="result-record"><summary>' + escapeHtml(label) + ' · ' +
-      escapeHtml(entry.topic) + '<time>' + escapeHtml(at) + '</time></summary><div>' +
-      (entry.scenario ? '<p>' + escapeHtml(entry.scenario) + '</p>' : '') + describe(details) + '</div></details>';
-  }).join('') : '<p class="fine">此瀏覽器尚無 Retest 紀錄。</p>';
-}
-
-function retestPanel() {
-  const fields = retestItems.map(([id, name], i) => '<label><span class="form-label">' + name + '</span>' +
-    (i === 0 ? '<input type="text" name="' + id + '" placeholder="記錄原姿勢、原始結果及重測變化">' :
-      '<textarea name="' + id + '" placeholder="' +
-      (id === 'symptom' ? '原症狀是否改變？有無疼痛、不穩、卡住或異常感覺？' : '在相同條件下記錄前後差異') +
-      '"></textarea>') + '</label>').join('');
-  return '<p>在相同角度、姿勢與負荷下，比較修正或訓練前後的表現。紀錄儲存在目前的瀏覽器。</p>' +
-    '<form id="retest-form" class="retest-form">' + fields +
-    '<fieldset><legend>需停止訓練並評估的警訊</legend><div class="check-grid">' + redFlags.map(flag =>
-      '<label class="check"><input type="checkbox" name="flag" value="' + flag + '">' + flag + '</label>').join('') +
-    '</div></fieldset><label><span class="form-label">整體結果</span><select name="result" required>' +
-    '<option value="">選擇結果</option>' + Object.entries(outcomes).map(([id, name]) =>
-      '<option value="' + id + '">' + id + ' · ' + name + '</option>').join('') + '</select></label>' +
-    '<p class="note" id="retest-review" hidden>重檢原始功能假設，並以相同條件再測。暫緩增加訓練負荷。</p>' +
-    '<p class="alert" id="retest-warning" hidden>' + professional + '</p>' +
-    '<button type="submit" class="primary">儲存重測</button><p role="status" id="retest-status"></p></form>' +
-    '<div id="record-list"></div>';
 }
 
 function renderLesson() {
@@ -342,41 +331,11 @@ function renderLesson() {
   el('next-step').textContent = next ? '下一步 · ' + next : '';
   const panels = {
     Anatomy: anatomyPanel, Kinematics: kinematicsPanel, Dysfunction: dysfunctionPanel,
-    NKT: nktPanel, Correction: correctionPanel, Training: trainingPanel, Retest: retestPanel,
+    NKT: nktPanel, Correction: correctionPanel, Training: trainingPanel,
   };
   el('lesson-content').className = 'prose';
   el('lesson-content').innerHTML = panels[state.step]();
   if (state.step === 'Kinematics') renderMotionNote();
-  if (state.step === 'Retest') {
-    renderRecords();
-    el('retest-form').addEventListener('change', event => {
-      const values = new FormData(event.currentTarget);
-      el('retest-review').hidden = !['Unchanged', 'Worsened'].includes(values.get('result'));
-      el('retest-warning').hidden = !values.getAll('flag').length;
-    });
-    el('retest-form').addEventListener('submit', saveRetest);
-  }
-}
-
-function saveRetest(event) {
-  event.preventDefault();
-  const form = event.currentTarget;
-  const values = new FormData(form);
-  const entry = {
-    at: new Date().toISOString(), topic: state.topic === 'normal' ? 'Normal Knee' : state.topic,
-    scenario: state.scenario?.id ?? '', result: values.get('result'),
-    fields: Object.fromEntries(retestItems.map(([id]) => [id, String(values.get(id) ?? '').trim()])),
-    flags: values.getAll('flag'),
-  };
-  const status = el('retest-status');
-  try {
-    localStorage.setItem(storageKey, JSON.stringify([...readRecords(), entry]));
-    form.reset();
-    status.textContent = '重測已儲存。';
-    renderRecords();
-  } catch {
-    status.textContent = '這個瀏覽器目前無法儲存，已保留表單內容。';
-  }
 }
 
 function renderMotionNote() {
@@ -397,12 +356,13 @@ function updateReading(frames, lengths, reference) {
   const info = arthrokinematics(state.chain, state.direction, state.angle);
   const format = value => ((Object.is(value, -0) ? 0 : value).toFixed(1)) + '°';
   const shown = ligaments.filter(id => state.visible[id]);
-  const table = shown.length ? '<table><caption>韌帶幾何長度比</caption><thead><tr><th scope="col">姿勢</th>' +
-    shown.map(id => '<th scope="col">' + id + '</th>').join('') + '</tr></thead><tbody>' +
+  const shortName = id => structures[id].caption ?? id;
+  const table = shown.length ? '<div class="readout-table"><table><caption>韌帶幾何長度比</caption><thead><tr><th scope="col">姿勢</th>' +
+    shown.map(id => '<th scope="col">' + shortName(id) + '</th>').join('') + '</tr></thead><tbody>' +
     lengths.map((item, i) => '<tr><th scope="row">' + (state.compare ?
       (i === 0 ? '正常' : poseNames[state.mode === 'Correction' ? 'Correction' : 'Dysfunction']) : poseNames[state.mode]) +
       '</th>' + shown.map(id => '<td>' + (item[id] / reference[id]).toFixed(2) + '</td>').join('') + '</tr>').join('') +
-    '</tbody></table>' : '';
+    '</tbody></table></div>' : '';
   const pair = fn => frames.map(fn).join('／');
   const direction = (angle, positive, negative) =>
     Math.abs(angle) < 0.05 ? '中立' : (angle > 0 ? positive : negative) + ' ' + format(Math.abs(angle));
@@ -413,6 +373,17 @@ function updateReading(frames, lengths, reference) {
     ['脛股相對旋轉', pair(frame => direction(frame.spin, 'IR', 'ER'))],
     ['位移偏差', pair(frame => Math.abs(frame.bias) < 0.001 ? '參照' : frame.bias > 0 ? '向前' : '向後')],
   ];
+  const group = kneeTopics[state.topic]?.group;
+  const shift = (value, scale, pos, neg) => Math.abs(value) < 0.0002 ? '中立' :
+    (value > 0 ? pos : neg) + ' ' + Math.round(Math.abs(value) / scale * 100);
+  if (group === 'patellofemoral') details.push(
+    ['髕骨平移', pair(frame => shift(frame.patellaShift, motion.patellaShiftScale, '外移', '內移'))],
+    ['髕骨傾斜', pair(frame => direction(frame.patellaTilt, '外傾', '內傾'))],
+  );
+  if (group === 'tibiofibular') details.push(
+    ['腓骨頭滑移', pair(frame => shift(frame.fibulaGlide, motion.fibulaGlideScale, '向前', '向後'))],
+    ['腓骨旋轉', pair(frame => direction(frame.fibulaTurn, '內旋', '外旋'))],
+  );
   if (frames[0].linked) details.push(
     ['踝背屈', pair(frame => direction(frame.linked.ankleDorsi, '背屈', '蹠屈'))],
     ['小腿側傾', pair(frame => direction(frame.linked.shankLean, '朝內', '朝外'))],
@@ -434,9 +405,9 @@ function updateReading(frames, lengths, reference) {
 function renderStructures() {
   el('structure-list').innerHTML = Object.entries({ ...structures, ...chainStructures }).map(([id, part]) =>
     '<div class="structure"' + (id in chainStructures ? ' data-chain-layer' : '') + '><label class="check"><input type="checkbox" data-visible="' + id + '" checked> ' +
-    part.name + (ligaments.includes(id) ? ' · ' + id : '') + '</label>' +
+    part.name + (ligaments.includes(id) && !kneeTopics[id] ? ' · ' + id : '') + '</label>' +
     (ligaments.includes(id) ? '<label class="individual-opacity"><input type="range" min="12" max="100" value="100" aria-label="' +
-      id + ' 不透明度" data-opacity="' + id + '"><output id="opacity-' + id + '">100%</output></label>' : '') +
+      part.name + ' 不透明度" data-opacity="' + id + '"><output id="opacity-' + id + '">100%</output></label>' : '') +
     '<button type="button" class="layer-focus" data-focus="' + id + '" aria-label="高亮' + part.name +
     '" aria-pressed="false">高亮</button></div>').join('');
 }
@@ -470,7 +441,7 @@ function updateFullscreenButton() {
 }
 
 listenGroup('workflow', 'step', step => chooseStep(step, true));
-listenGroup('topics', 'topic', topic => {
+function chooseTopic(topic) {
   updateTopic(topic);
   setPlaying(false);
   state.mode = 'Normal';
@@ -482,11 +453,13 @@ listenGroup('topics', 'topic', topic => {
   setChainOffsets();
   state.direction = 'flexion';
   chooseStep('Anatomy');
-  if (state.model === 'knee' && collateral(topic)) {
-    viewer?.setView(kneeView());
+  if (state.model === 'knee') {
+    viewer?.setView(state.kneeView);
     selectPressed('views', 'view', '');
   }
-});
+}
+listenGroup('topics', 'topic', chooseTopic);
+el('soft-topic').onchange = event => chooseTopic(event.target.value || 'normal');
 listenGroup('chains', 'chain', chain => { state.chain = chain; renderControls(); renderMotionNote(); });
 listenGroup('directions', 'direction', direction => { state.direction = direction; renderControls(); renderMotionNote(); });
 listenGroup('modes', 'mode', mode => {
@@ -531,6 +504,7 @@ el('chain-demo').onchange = event => {
   state.ap = 0;
   state.hyper = false;
   setChainOffsets(demo);
+  setLocalOffsets();
   state.mode = demoId === 'reference' ? 'Normal' : 'Dysfunction';
   state.compare = demoId !== 'reference';
   state.arrows = true;
@@ -541,7 +515,7 @@ el('chain-demo').onchange = event => {
 };
 listenGroup('views', 'view', view => { viewer?.setView(view); selectPressed('views', 'view', view); });
 el('reset-view').onclick = () => {
-  const view = state.model === 'chain' ? 'lateral' : kneeView();
+  const view = state.model === 'chain' ? 'lateral' : state.kneeView;
   viewer?.setView(view);
   selectPressed('views', 'view', state.model === 'chain' ? 'lateral' : '');
 };
@@ -575,6 +549,7 @@ el('scenario').onchange = event => {
 el('neutral').onclick = () => {
   setPlaying(false);
   setChainOffsets();
+  setLocalOffsets();
   Object.assign(state, { angle: 0, ap: 0, rotation: 0, coronal: 0, hyper: false, mode: 'Normal', compare: false, chainDemo: 'reference', useChainDemo: false });
   renderControls();
 };
@@ -596,11 +571,13 @@ for (const [id, key] of Object.entries({
   };
 }
 el('chain-demo').replaceChildren(...Object.entries(chainDemos).map(([id, demo]) => new Option(demo.title, id)));
-el('chain-sliders').innerHTML = Object.entries(chainControls).map(([id, entry]) =>
-  '<div class="slider"><label for="' + id + '">' + entry.name + ' <output id="' + id + '-readout">0</output></label>' +
+const renderOffsetSliders = controls => Object.entries(controls).map(([id, entry]) =>
+  '<div class="slider"' + (entry.group ? ' data-local-group="' + entry.group + '"' : '') + '><label for="' + id + '">' + entry.name + ' <output id="' + id + '-readout">0</output></label>' +
   '<input id="' + id + '" type="range" min="-100" max="100" step="1" value="0"><div class="range-axis"><span>' +
   entry.negative + '</span><span>示意值</span><span>' + entry.positive + '</span></div></div>').join('');
-for (const id of ['angle', 'ap', 'rotation', 'coronal', 'progress', 'bone-opacity', ...chainSliderIds]) {
+el('chain-sliders').innerHTML = renderOffsetSliders(chainControls);
+el('local-sliders').innerHTML = renderOffsetSliders(localControls);
+for (const id of ['angle', 'ap', 'rotation', 'coronal', 'progress', 'bone-opacity', ...offsetSliders]) {
   el(id).oninput = event => {
     const value = Number(event.target.value);
     if (id === 'angle' || id === 'progress') {
@@ -616,13 +593,21 @@ for (const id of ['angle', 'ap', 'rotation', 'coronal', 'progress', 'bone-opacit
     renderMotionNote();
   };
 }
+el('show-all-ligaments').onclick = () => {
+  if (ligaments.every(id => state.visible[id])) applyTopicVisibility(state.topic);
+  else for (const id of ligaments) state.visible[id] = true;
+  renderControls();
+};
 el('structure-list').onclick = event => {
   const id = event.target.closest('[data-focus]')?.dataset.focus;
   if (id) selectHighlight(id);
 };
 el('structure-list').oninput = event => {
   const { visible, opacity } = event.target.dataset;
-  if (visible) state.visible[visible] = event.target.checked;
+  if (visible) {
+    state.visible[visible] = event.target.checked;
+    syncLayerButton();
+  }
   if (opacity) {
     state.ligamentOpacity[opacity] = Number(event.target.value) / 100;
     el('opacity-' + opacity).value = event.target.value + '%';
@@ -675,8 +660,17 @@ el('lesson-content').addEventListener('click', event => {
     else state.expanded.add(exercise.dataset.exercise);
   }
 });
-window.addEventListener('storage', event => { if (event.key === storageKey) renderRecords(); });
 
+const otherTopics = el('soft-topic');
+otherTopics.append(new Option('髕腱、支持帶與脛腓韌帶', ''));
+for (const [groupId, group] of Object.entries(kneeGroups)) {
+  const options = document.createElement('optgroup');
+  options.label = group.name;
+  for (const [id, topic] of Object.entries(kneeTopics)) {
+    if (topic.group === groupId) options.append(new Option(topic.label, id));
+  }
+  otherTopics.append(options);
+}
 renderStructures();
 el('sources').innerHTML = sources.map(([title, url]) => '<li><a href="' + url + '">' + escapeHtml(title) + '</a></li>').join('');
 updateTopic('normal');

@@ -149,19 +149,11 @@ summary { cursor: pointer; }
 .reading td:first-child, .reading th:first-child { text-align: left; }
 .inline-controls { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin-bottom: 12px; }
 .inline-controls select { max-width: 100%; }
-.exercise, .nkt-source, .result-record { margin-top: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 9px; }
+.exercise, .nkt-source { margin-top: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 9px; }
 .exercise summary, .nkt-source summary { font-weight: 730; }
 .exercise .seg { margin-top: 11px; display: flex; width: fit-content; }
 .priority { font-size: 12px; color: #644c20; margin-left: 5px; font-weight: 600; }
 .exercise h3 { margin-top: 9px; font-size: 15px; }
-.retest-form { display: grid; gap: 10px; }
-.retest-form label { display: grid; gap: 3px; }
-.retest-form .check { display: flex; }
-.retest-form textarea, .retest-form input[type=text] { border: 1px solid #d9e1db; border-radius: 7px; padding: 7px 8px; width: 100%; background: white; }
-.retest-form textarea { min-height: 64px; resize: vertical; }
-.retest-form .primary { justify-self: start; }
-.result-record time { margin-left: 5px; font-size: 12px; color: var(--muted); }
-.result-record p { white-space: pre-wrap; overflow-wrap: anywhere; }
 .references { margin-top: 22px; font-size: 14px; line-height: 1.75; }
 .references summary { font-weight: 690; }
 .page-foot { padding-block: 21px 30px; font-size: 12px; color: var(--muted); }
@@ -227,3 +219,25 @@ summary { cursor: pointer; }
   .model-bar { padding-inline: 9px; }
   .topics button { padding-inline: 8px; }
 }
+
+.topic-picker {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px 8px;
+  flex: 0 1 570px;
+}
+.local-panel { border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 7px; }
+.local-panel h3 { font-size: 14px; }
+#local-sliders { display: grid; gap: 10px; }
+.anatomy-label[data-structure=patellarTendon] { color: #a3eeea; border-color: #559d9b; }
+.anatomy-label[data-structure=MPFL], .anatomy-label[data-structure=medialRetinaculum] { color: #f3c2e7; border-color: #a16994; }
+.anatomy-label[data-structure=lateralRetinaculum] { color: #c1e1ff; border-color: #6893ba; }
+.anatomy-label[data-structure=anteriorTibFib] { color: #ffe0a4; border-color: #b68752; }
+.anatomy-label[data-structure=posteriorTibFib] { color: #cbefba; border-color: #769d69; }
+@media (max-width: 740px) {
+  .topic-picker { flex: initial; justify-content: flex-start; }
+}
+
+.readout-table { overflow-x: auto; }

@@ -30,3 +30,9 @@ RBTC 依骨性標誌建立 ACL、PCL 的單束中心路徑、附著中心與半�
 | 十四根右趾骨 | FJ3310、FJ3192、FJ3319、FJ3300、FJ3189、FJ3320、FJ3301、FJ3190、FJ3321、FJ3302、FJ3191、FJ3324、FJ3305、FJ3195 |
 
 淺層 MCL 與 LCL 為新增的可變形教學網格。附著中心依解剖文獻的骨性標誌在此骨網格上定位，層次、附著範圍、軸心及承重軌跡有待 Victor 校核。 [MCL 骨性附著研究](https://pubmed.ncbi.nlm.nih.gov/32737529/) · [LCL 骨性附著研究](https://pubmed.ncbi.nlm.nih.gov/14623649/)
+
+## 髕股與近端脛腓軟組織
+
+- 髕腱將髕骨下極與脛骨粗隆的骨性標誌作為模型兩端。MPFL 使用股骨內側的骨性標誌與髕骨上內側端。 [髕腱解剖研究](https://pubmed.ncbi.nlm.nih.gov/11269580/) · [MPFL 附著回顧](https://pubmed.ncbi.nlm.nih.gov/27631645/)
+- 內側與外側髕骨支持帶使用少數代表纖維。外側部分纖維以接近髂脛束及股外側肌筋膜的標誌示意，相關筋膜隨所在骨段定位。 [內側支持帶解剖](https://pmc.ncbi.nlm.nih.gov/articles/PMC9676305/) · [外側支持帶解剖](https://pubmed.ncbi.nlm.nih.gov/7449213/)
+- 近端脛腓關節分別標示前、後側韌帶。代表束依脛骨與腓骨頭相應表面定位。模型目前放大顯示腓骨頭微動。 [近端脛腓韌帶 3D CT 研究](https://www.sciencedirect.com/science/article/pii/S0968016023001916)

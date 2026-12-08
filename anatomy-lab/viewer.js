@@ -1,6 +1,7 @@
 import * as THREE from './lib/three.js';
 import { ligaments as ligamentIds, motion, structures, pose } from './data/kinematics.js';
 import { chainLandmarks, chainPose, chainStructures } from './data/lower-chain.js';
+import { kneeTopics } from './data/knee-soft-tissues.js';
 
 const vec = coordinates => new THREE.Vector3(...coordinates);
 const lateralAxis = vec([1, 0, 0]);
@@ -8,7 +9,7 @@ const upAxis = vec([0, 1, 0]);
 const anterior = vec([0, 0, 1]);
 const origin = vec([0, 0, 0]);
 const patellaCenter = vec([-0.089, -0.12, 0.367]);
-const views = { oblique: [-0.64, 0.22, 1], medialOblique: [0.60, 0.18, 1], anterior: [0, 0, 1], posterior: [0, 0, -1], medial: [1, 0, 0], lateral: [-1, 0, 0] };
+const views = { oblique: [-0.64, 0.22, 1], medialOblique: [0.60, 0.18, 1], posterolateral: [-0.80, 0.15, -1], anterior: [0, 0, 1], posterior: [0, 0, -1], medial: [1, 0, 0], lateral: [-1, 0, 0] };
 const boneColors = { femur: 0xeee2ca, tibia: 0xeee2ca, fibula: 0xd0bda0, patella: 0xf4e6c8 };
 const comparisonTint = { Normal: '正常', Dysfunction: '異常', Correction: '修正示意' };
 
@@ -58,12 +59,11 @@ function meniscus(spec) {
   return mesh;
 }
 
-function makeLigament(key, scene) {
-  const spec = structures[key];
+function makeRibbon(spec, scene, showMarkers) {
   const mesh = ribbonMesh(18, 10, material(spec.color, 0.5));
   const markerMaterial = new THREE.MeshBasicMaterial({ color: spec.color, depthTest: false });
-  const markerGeometry = new THREE.SphereGeometry(0.021, 12, 8);
-  const markers = [new THREE.Mesh(markerGeometry, markerMaterial), new THREE.Mesh(markerGeometry, markerMaterial)];
+  const markerGeometry = showMarkers ? new THREE.SphereGeometry(spec.markerSize ?? 0.021, 12, 8) : null;
+  const markers = markerGeometry ? [new THREE.Mesh(markerGeometry, markerMaterial), new THREE.Mesh(markerGeometry, markerMaterial)] : [];
   scene.add(mesh, ...markers);
   markers.forEach(marker => marker.renderOrder = 12);
 
@@ -78,20 +78,30 @@ function makeLigament(key, scene) {
   const label = new THREE.Vector3();
   const vertex = new THREE.Vector3();
   const forward = new THREE.Vector3();
-  const localStart = vec(spec.femur);
-  const localEnd = vec(spec.endpoint ?? spec.tibia);
+  const startAnchor = spec.start ?? { bone: 'femur', point: spec.femur };
+  const endAnchor = spec.end ?? { bone: spec.distal ?? 'tibia', point: spec.endpoint ?? spec.tibia };
+  const anchorPosition = ({ bone, point }) => bone === 'patella' ? vec(point).sub(patellaCenter) : vec(point);
+  const localStart = anchorPosition(startAnchor);
+  const localEnd = anchorPosition(endAnchor);
   const lateral = new THREE.Vector3();
+  const widthAxis = spec.axis ? vec(spec.axis) : (spec.distal ? lateralAxis : anterior);
+  const worldWidthAxis = new THREE.Vector3();
   return {
     mesh, markers, label,
-    update(femur, distal) {
-      start.copy(localStart).applyMatrix4(femur.matrixWorld);
+    update(rig) {
+      const matrix = (rig[startAnchor.bone] ?? rig.groups[startAnchor.bone]).matrixWorld;
+      const distal = rig[endAnchor.bone] ?? rig.groups[endAnchor.bone];
+      start.copy(localStart).applyMatrix4(matrix);
       end.copy(localEnd).applyMatrix4(distal.matrixWorld);
-      control.copy(start).lerp(end, 0.5).addScaledVector(forward.copy(anterior).transformDirection(femur.matrixWorld), spec.bend);
+      control.copy(start).lerp(end, 0.5).addScaledVector(forward.copy(anterior).transformDirection(matrix), spec.bend);
+      worldWidthAxis.copy(widthAxis).transformDirection(matrix);
       if (spec.lateralBend) {
-        control.addScaledVector(lateral.copy(lateralAxis).transformDirection(femur.matrixWorld), spec.lateralBend);
+        control.addScaledVector(lateral.copy(lateralAxis).transformDirection(matrix), spec.lateralBend);
       }
-      markers[0].position.copy(start);
-      markers[1].position.copy(end);
+      if (showMarkers) {
+        markers[0].position.copy(start);
+        markers[1].position.copy(end);
+      }
       const positions = mesh.geometry.getAttribute('position');
       let length = 0;
       previous.copy(start);
@@ -102,8 +112,9 @@ function makeLigament(key, scene) {
         previous.copy(center);
         if (i === 9) label.copy(center);
         tangent.copy(control).sub(start).multiplyScalar(1 - t).addScaledVector(depth.copy(end).sub(control), t).normalize();
-        width.crossVectors(tangent, spec.distal ? lateralAxis : anterior).normalize();
-        if (width.lengthSq() < 0.0001) width.crossVectors(tangent, lateralAxis).normalize();
+        width.crossVectors(tangent, worldWidthAxis);
+        if (width.lengthSq() < 0.0001) width.crossVectors(tangent, forward.copy(upAxis).transformDirection(matrix));
+        width.normalize();
         depth.crossVectors(tangent, width).normalize();
         const taper = 0.70 + 0.30 * Math.sin(t * Math.PI);
         for (let side = 0; side < 10; side++) {
@@ -116,6 +127,24 @@ function makeLigament(key, scene) {
       positions.needsUpdate = true;
       mesh.geometry.computeVertexNormals();
       mesh.geometry.computeBoundingSphere();
+      return length;
+    },
+  };
+}
+
+function makeLigament(id, scene) {
+  const spec = structures[id];
+  const main = makeRibbon(spec, scene, true);
+  const extras = (spec.fibers ?? []).map(fiber => makeRibbon({ ...spec, ...fiber }, scene, false));
+  const ribbons = [main, ...extras];
+  for (const { mesh } of ribbons) mesh.userData.structure = id;
+  return {
+    ribbons, label: main.label, markers: main.markers,
+    update(rig) {
+      const length = main.update(rig);
+      for (const ribbon of extras) {
+        if (ribbon.mesh.visible) ribbon.update(rig);
+      }
       return length;
     },
   };
@@ -205,7 +234,9 @@ function makeRig(model, pane, isChain = false) {
   spinGuide.add(right, left);
   femur.add(biasArrow);
   const sideGuide = new THREE.ArrowHelper(lateralAxis, origin, 0.19, 0xff9f7c, 0.07, 0.05);
-  scene.add(glideArrow, spinGuide, sideGuide);
+  const patellaGuide = new THREE.ArrowHelper(lateralAxis, origin, 0.21, 0xf1a8d3, 0.065, 0.046);
+  const fibulaGuide = new THREE.ArrowHelper(anterior, origin, 0.19, 0xb9e7a9, 0.062, 0.046);
+  scene.add(glideArrow, spinGuide, sideGuide, patellaGuide, fibulaGuide);
   const captionBones = isChain ? { ...structures, ...chainStructures,
     femur: { ...structures.femur, anchor: [-0.23, 2.4, 0.06] },
     tibia: { ...structures.tibia, anchor: [0.04, -2.1, 0.12] },
@@ -215,7 +246,7 @@ function makeRig(model, pane, isChain = false) {
     const node = document.createElement('span');
     node.className = 'anatomy-label';
     node.dataset.structure = id;
-    node.textContent = ligaments[id] ? id : spec.name;
+    node.textContent = spec.caption ?? (ligaments[id] ? id : spec.name);
     node.hidden = true;
     const leader = document.createElement('i');
     leader.className = 'label-leader';
@@ -224,7 +255,7 @@ function makeRig(model, pane, isChain = false) {
     pane.append(leader, node);
     return { id, node, leader, anchor: vec(spec.anchor ?? spec.center ?? [0, 0, 0]) };
   });
-  return { scene, femur, tibia, patella, groups, ligaments, labels, pane, glideArrow, biasArrow, spinGuide, sideGuide, spinTips: [left, right], isChain };
+  return { scene, femur, tibia, patella, groups, ligaments, labels, pane, glideArrow, biasArrow, spinGuide, sideGuide, patellaGuide, fibulaGuide, spinTips: [left, right], isChain };
 }
 
 const transform = new THREE.Matrix4();
@@ -233,6 +264,8 @@ const axialRotation = new THREE.Quaternion();
 const tilt = new THREE.Quaternion();
 const ankleWorld = vec(chainLandmarks.ankle);
 const hipAtNeutral = vec(chainLandmarks.hip);
+const fibulaHead = vec([-0.345, -0.405, -0.135]);
+const fibulaPivotShift = new THREE.Vector3();
 const ankleTransform = new THREE.Matrix4();
 const ankleRotation = new THREE.Quaternion();
 const ankleShift = new THREE.Vector3();
@@ -283,8 +316,13 @@ function applyPose(rig, frame, chain, linked) {
     linked.thighTurn = THREE.MathUtils.radToDeg(2 * Math.atan2(femoralRotation.y, femoralRotation.w));
   }
   const flex = Math.max(0, Math.min(1, frame.angle / motion.flexionLimit));
-  patella.position.copy(patellaCenter).add(vec([0.035 * flex, -0.255 * flex, -0.110 * flex ** 1.5]));
-  patella.rotation.x = deg(56 * flex);
+  patella.position.copy(patellaCenter).add(vec([0.035 * flex - frame.patellaShift, -0.255 * flex, -0.110 * flex ** 1.5]));
+  patella.quaternion.setFromAxisAngle(lateralAxis, deg(56 * flex))
+    .multiply(tilt.setFromAxisAngle(upAxis, deg(-frame.patellaTilt)));
+  const fibula = rig.groups.fibula;
+  fibula.quaternion.setFromAxisAngle(upAxis, deg(frame.fibulaTurn));
+  fibula.position.copy(fibulaHead).sub(fibulaPivotShift.copy(fibulaHead).applyQuaternion(fibula.quaternion));
+  fibula.position.z += frame.fibulaGlide;
   rig.scene.updateMatrixWorld(true);
 }
 
@@ -305,16 +343,32 @@ function applyVisibility(rig, state, frame) {
     });
   }
   for (const [id, ligament] of Object.entries(rig.ligaments)) {
-    ligament.mesh.visible = state.visible[id];
+    const spec = structures[id];
     ligament.markers.forEach(marker => { marker.visible = state.visible[id] && state.attachments; });
-    const opacity = state.ligamentOpacity[id];
-    const surface = ligament.mesh.material;
-    surface.transparent = opacity < 1;
-    surface.opacity = opacity;
-    surface.depthWrite = opacity === 1;
-    surface.emissive.setHex(state.highlight === id ? structures[id].color : 0);
-    surface.emissiveIntensity = 0.25;
-    ligament.mesh.renderOrder = opacity < 1 ? 5 : 0;
+    const opacity = state.ligamentOpacity[id] * (spec.baseOpacity ?? 1);
+    for (const { mesh } of ligament.ribbons) {
+      mesh.visible = state.visible[id];
+      const surface = mesh.material;
+      surface.transparent = opacity < 1;
+      surface.opacity = opacity;
+      surface.depthWrite = opacity === 1;
+      surface.emissive.setHex(state.highlight === id ? spec.color : 0);
+      surface.emissiveIntensity = 0.25;
+      mesh.renderOrder = opacity < 1 ? 5 : 0;
+    }
+  }
+  const localArrows = [
+    { arrow: rig.patellaGuide, value: frame.patellaShift, position: vec([0, 0, 0.19]).applyMatrix4(rig.patella.matrixWorld),
+      direction: lateralAxis, reference: rig.femur, sign: -1 },
+    { arrow: rig.fibulaGuide, value: frame.fibulaGlide, position: vec([-0.51, -0.43, -0.10]).applyMatrix4(rig.groups.fibula.matrixWorld),
+      direction: anterior, reference: rig.tibia, sign: 1 },
+  ];
+  for (const { arrow, value, position, direction, reference, sign } of localArrows) {
+    arrow.visible = state.arrows && Math.abs(value) > 0.002;
+    if (!arrow.visible) continue;
+    arrow.position.copy(position);
+    arrow.setDirection(direction.clone().multiplyScalar(Math.sign(value) * sign).transformDirection(reference.matrixWorld));
+    arrow.setLength(rig.isChain ? 0.37 : 0.22, 0.065, 0.046);
   }
   const bias = rig.biasArrow;
   bias.visible = state.arrows && Math.abs(frame.bias) > 0.005;
@@ -350,11 +404,9 @@ const labelSides = {
   femur: 1, tibia: 1, patella: 1, ACL: -1, PCL: 1, fibula: -1, medialMeniscus: 1, lateralMeniscus: -1, MCL: 1, LCL: -1, pelvis: 1, talus: 1, calcaneus: -1, foot: 1,
 };
 
-function measureLigaments(rig) {
-  return Object.fromEntries(Object.entries(rig.ligaments).map(([id, ligament]) => {
-    const distal = structures[id].distal === 'fibula' ? rig.groups.fibula : rig.tibia;
-    return [id, ligament.update(rig.femur, distal)];
-  }));
+function measureLigaments(rig, visible) {
+  return Object.fromEntries(Object.entries(rig.ligaments).filter(([id]) => visible[id])
+    .map(([id, ligament]) => [id, ligament.update(rig)]));
 }
 
 function updateLabels(rig, camera, rect, state) {
@@ -374,7 +426,7 @@ function updateLabels(rig, camera, rect, state) {
     if (node.hidden) continue;
     const x = (projected.x + 1) * rect.width / 2;
     const y = (1 - projected.y) * rect.height / 2;
-    const side = labelSides[id] < 0 ? 'left' : 'right';
+    const side = (structures[id]?.labelSide ?? labelSides[id]) < 0 ? 'left' : 'right';
     candidates[side].push({ node, leader, x, y });
   }
   for (const [side, labels] of Object.entries(candidates)) {
@@ -440,7 +492,7 @@ export async function createViewer(stage, panes, getState, onMetrics, onPick) {
     }
     rigs = nextRigs;
     renderer.domElement.setAttribute('aria-label', name === 'chain' ? '骨盆至右足可旋轉 3D 模型' : '右膝可旋轉 3D 模型');
-    setView(name === 'chain' ? 'lateral' : getState().topic === 'MCL' ? 'medialOblique' : 'oblique');
+    setView(name === 'chain' ? 'lateral' : getState().kneeView);
     needsPose = true;
     dirty = true;
   }
@@ -456,10 +508,12 @@ export async function createViewer(stage, panes, getState, onMetrics, onPick) {
 
   function setView(view = 'oblique') {
     const chain = rigs[0].isChain;
+    const fibularFocus = !chain && kneeTopics[getState().topic]?.group === 'tibiofibular';
     if (chain) controls.target.set(0.38, 0.33, 0.03);
+    else if (fibularFocus) controls.target.set(-0.24, -0.32, -0.06);
     else controls.target.set(0, -0.075, -0.035);
     camera.position.copy(vec(views[view] ?? views.oblique).normalize().multiplyScalar(chain ? 24 : 6).add(controls.target));
-    camera.zoom = 1;
+    camera.zoom = fibularFocus ? 1.24 : 1;
     controls.update();
     dirty = true;
   }
@@ -486,9 +540,8 @@ export async function createViewer(stage, panes, getState, onMetrics, onPick) {
     for (const group of Object.values(rig.groups)) {
       if (group.visible) group.traverse(object => { if (object.isMesh) meshes.push(object); });
     }
-    for (const [id, item] of Object.entries(rig.ligaments)) {
-      item.mesh.userData.structure = id;
-      if (item.mesh.visible) meshes.push(item.mesh);
+    for (const item of Object.values(rig.ligaments)) {
+      for (const { mesh } of item.ribbons) if (mesh.visible) meshes.push(mesh);
     }
     const hits = hit.intersectObjects(meshes, false);
     const picked = hits.find(result => result.object.material.opacity >= 0.6) ?? hits[0];
@@ -523,21 +576,24 @@ export async function createViewer(stage, panes, getState, onMetrics, onPick) {
         const rig = rigs[index];
         applyPose(rig, frame, chain, frame.linked);
         applyVisibility(rig, viewState, frame);
-        return measureLigaments(rig);
+        return measureLigaments(rig, state.visible);
       });
       const referenceRig = rigs[modes.length === 1 ? 1 : 0];
       if (modes.length === 1) {
         applyPose(referenceRig, pose(state, 'Normal'), chain, chainPose(state, 'Normal'));
       }
       const reference = modes.length === 2 ? values[0] :
-        measureLigaments(referenceRig);
+        measureLigaments(referenceRig, state.visible);
       for (const [index, lengths] of values.entries()) {
         for (const [id, ligament] of Object.entries(rigs[index].ligaments)) {
+          if (!(id in lengths)) continue;
           const ratio = lengths[id] / reference[id];
           const teachingColor = ratio > 1.12 ? 0xec7d6f : ratio > 1.04 ? 0xf4c35d : 0x6dd9a6;
           const color = state.lengthColors ? teachingColor : structures[id].color;
-          ligament.mesh.material.color.setHex(color);
-          if (state.highlight === id) ligament.mesh.material.emissive.setHex(color);
+          for (const { mesh } of ligament.ribbons) {
+            mesh.material.color.setHex(color);
+            if (state.highlight === id) mesh.material.emissive.setHex(color);
+          }
         }
       }
       onMetrics(lastFrames, values, reference);

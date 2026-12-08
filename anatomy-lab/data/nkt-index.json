@@ -47,5 +47,57 @@
     "relatedMuscles": [
       "股二頭肌肌腱也附於腓骨頭，位置接近 LCL。"
     ]
+  },
+  "patellarTendon": {
+    "name": "髕骨韌帶／髕腱（Patellar ligament）",
+    "location": "髕骨下極至脛骨粗隆。",
+    "testMuscles": [
+      "同側股四頭肌，尤其股直肌。"
+    ],
+    "relatedMuscles": [
+      "股四頭肌透過股四頭肌腱與髕骨傳力至髕腱。"
+    ]
+  },
+  "medialRetinaculum": {
+    "name": "髕骨內側支持帶",
+    "location": "髕骨內側緣與內側伸膝裝置、筋膜及關節囊相連。內側穩定結構包含內側髕股韌帶（MPFL）。",
+    "testMuscles": [
+      "股內側肌",
+      "股薄肌",
+      "縫匠肌"
+    ],
+    "relatedMuscles": [
+      "股內側肌與髕骨內側伸膝裝置關係較直接。"
+    ]
+  },
+  "lateralRetinaculum": {
+    "name": "髕骨外側支持帶",
+    "location": "髕骨外側緣，與外側股四頭肌腱膜、關節囊及髂脛束纖維相連。",
+    "testMuscles": [
+      "股外側肌",
+      "闊筋膜張肌（TFL）"
+    ],
+    "relatedMuscles": [
+      "股外側肌與外側伸膝裝置相連",
+      "闊筋膜張肌經髂脛束間接相關"
+    ]
+  },
+  "anteriorTibFib": {
+    "name": "近端前側脛腓韌帶",
+    "location": "腓骨頭前面至脛骨外側髁前外側。脛骨粗隆可當前方體表路標。",
+    "testMuscles": [
+      "同側：脛前肌、腓骨長肌、腓骨短肌、趾伸肌群"
+    ],
+    "relatedMuscles": []
+  },
+  "posteriorTibFib": {
+    "name": "近端後側脛腓韌帶",
+    "location": "腓骨頭後面至脛骨外側髁後外側。腓骨頭後下方凹槽為體表接觸區。",
+    "testMuscles": [
+      "同側：股二頭肌、腓腸肌、脛後肌、趾屈肌群"
+    ],
+    "relatedMuscles": [
+      "股二頭肌肌腱與腓骨頭有直接局部關聯。"
+    ]
   }
 }
