@@ -49,6 +49,26 @@
       </div>
     </div>
     <div class="lab-grid">
+      <details class="card knee-tree" id="knee-tree">
+        <summary class="tree-heading"><span>膝部分類樹</span></summary>
+        <div class="tree-panel">
+          <div class="seg full" aria-label="分類方式">
+            <button type="button" data-tree-mode="movement" aria-pressed="true">動作</button>
+            <button type="button" data-tree-mode="structure" aria-pressed="false">構造</button>
+          </div>
+          <label class="sr-only" for="tree-search">搜尋膝部分類</label>
+          <input id="tree-search" type="search" autocomplete="off" placeholder="搜尋屈曲、外翻、腓骨…">
+          <div class="tree-tools">
+            <span id="tree-message" class="fine" role="status"></span>
+            <div>
+              <button type="button" class="tree-text-button" data-expand-tree="open">展開</button>
+              <button type="button" class="tree-text-button" data-expand-tree="close">收合</button>
+            </div>
+          </div>
+          <nav class="tree-branches" id="tree-branches" aria-label="膝部分類"></nav>
+          <div class="tree-detail" id="tree-detail" aria-live="polite"></div>
+        </div>
+      </details>
       <section class="viewer card" id="viewer" aria-label="右膝 3D 檢視器">
         <header class="viewer-head">
           <div><strong>3D 解剖檢視器</strong><span class="model-side">右側 · Right knee</span></div>

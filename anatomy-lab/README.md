@@ -11,6 +11,12 @@
 - `data/nkt-index.json` 為原有 `ligament-reference.html` 嵌入資料中的九個膝部條目。更新韌帶索引後執行 `node scripts/update-knee-index.mjs`。整合頁上的連結帶入韌帶搜尋，獨立私有預覽連到現行正式索引。
 - [模型授權與改造記錄](./model-credits.md) 列出官方 IS-A BodyParts3D 4.0 檔案。優先選擇官方 CC BY 4.0 網格。Z-Anatomy 提供另一組 CC BY-SA 4.0 可用資料，Phase 01 使用原始 BodyParts3D 骨骼並依同一幾何建立軟組織示意，授權與轉換可追溯。
 
+## 膝部分類樹
+
+- 可按動作或構造瀏覽。動作樹共有 30 個條目，29 個可以載入 3D 模型的姿勢或比較情境。脛股內外側平移在目前版本列為待建模。
+- 構造樹列出 45 個教學條目，其中 20 個能在膝或右下肢模型高亮。原 NKT 索引的九項與獨立 MPFL 圖層都可進入，半月板仍為示意幾何。軟骨、深層 MCL、後內／後外側複合體及其他周邊組織以查閱節點呈現。
+- `data/knee-tree.js` 提供階層、說明及模型動作對應。`knee-tree-view.js` 負責呈現收合分支與搜尋。模型操作沿用教學場景、相機及 3D 控制項。參考頁提供關節、部位與動作的導航方式。 [NKT 關節 FMR 參考頁](https://claude.ai/artifact/5DTBJCTgh6MECLCDc1puz3)
+
 ## 膝副韌帶與承重連動
 
 - MCL 和 LCL 可個別顯示、隱藏與高亮。MCL 的遠端附著在脛骨，LCL 在腓骨頭。兩者以單條可變形中心路徑示意，MCL 主要展示淺層。用冠狀面控制將內翻或外翻加到同一屈膝角度，可搭配脛股旋轉、位移與原有 Normal／Dysfunction／Correction 模式。

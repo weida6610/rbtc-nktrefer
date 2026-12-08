@@ -78,6 +78,9 @@ export const assessments = {
 };
 
 export const sources = [
+  ['NCBI Bookshelf · 膝關節解剖', 'https://www.ncbi.nlm.nih.gov/books/NBK500017/'],
+  ['後內側膝結構的屍體解剖研究', 'https://pubmed.ncbi.nlm.nih.gov/15274262/'],
+  ['後外側複合體韌帶解剖回顧', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12661223/'],
   ...collateralSources,
   ...softSources,
   ...chainSources,

@@ -4,6 +4,7 @@ import { exerciseCues, goals, training } from './data/training.js';
 import { chainControls, chainDemos, chainStructures } from './data/lower-chain.js';
 import { kneeTopics, localControls } from './data/knee-soft-tissues.js';
 import { createViewer } from './viewer.js';
+import { mountKneeTree } from './knee-tree-view.js';
 
 const el = id => document.getElementById(id);
 const escapeHtml = value => String(value).replace(/[&<>"']/g, char =>
@@ -468,7 +469,8 @@ listenGroup('modes', 'mode', mode => {
   renderControls();
 });
 async function changeModel(model) {
-  if (!viewer || state.model === model) return;
+  if (!viewer) return false;
+  if (state.model === model) return true;
   const button = el('model-view').querySelector('[data-model=chain]');
   button.disabled = true;
   try {
@@ -485,16 +487,17 @@ async function changeModel(model) {
     el('viewer-status').hidden = true;
     renderControls();
     renderMotionNote();
+    return true;
   } catch (error) {
     console.error(error);
     el('viewer-status').textContent = '下肢連動模型載入失敗。按「下肢連動」可重試。';
+    return false;
   } finally {
     button.disabled = false;
   }
 }
 listenGroup('model-view', 'model', changeModel);
-el('chain-demo').onchange = event => {
-  const demoId = event.target.value;
+function selectChainDemo(demoId) {
   const demo = chainDemos[demoId];
   state.chainDemo = demoId;
   state.useChainDemo = true;
@@ -512,7 +515,8 @@ el('chain-demo').onchange = event => {
   selectPressed('views', 'view', demoId === 'inward' ? 'anterior' : 'lateral');
   setPlaying(false);
   renderControls();
-};
+}
+el('chain-demo').onchange = event => selectChainDemo(event.target.value);
 listenGroup('views', 'view', view => { viewer?.setView(view); selectPressed('views', 'view', view); });
 el('reset-view').onclick = () => {
   const view = state.model === 'chain' ? 'lateral' : state.kneeView;
@@ -661,6 +665,64 @@ el('lesson-content').addEventListener('click', event => {
   }
 });
 
+
+let treeSelection = 0;
+let treeNavigation = Promise.resolve();
+
+function selectTreeAction(action) {
+  const selection = ++treeSelection;
+  const operation = treeNavigation.then(async () => {
+    if (selection !== treeSelection) return;
+    await viewerReady;
+    if (selection !== treeSelection) return;
+    if (!viewer) throw new Error('3D viewer unavailable');
+
+    if (action.type === 'structure') {
+      const { id } = action;
+      const topic = id === 'MPFL' ? 'medialRetinaculum' : id;
+      if (scenarios[topic]) {
+        if (!await changeModel('knee') || selection !== treeSelection) return;
+        chooseTopic(topic);
+      } else if (id in chainStructures) {
+        if (!await changeModel('chain')) throw new Error('Lower-limb model unavailable');
+        if (selection !== treeSelection) return;
+      }
+      state.highlight = id;
+      state.visible[id] = true;
+      renderControls();
+      return;
+    }
+
+    if (action.demo) {
+      if (!await changeModel('chain')) throw new Error('Lower-limb model unavailable');
+      if (selection !== treeSelection) return;
+      chooseTopic('normal');
+      chooseStep('Kinematics');
+      selectChainDemo(action.demo);
+      return;
+    }
+
+    await changeModel('knee');
+    if (selection !== treeSelection) return;
+    chooseTopic(action.topic ?? 'normal');
+    if (action.scenario) {
+      prepareScenario(scenarios[action.topic].find(scenario => scenario.id === action.scenario));
+      for (const key of localSliderIds) {
+        if (action[key] !== undefined) state[key] = action[key];
+      }
+      state.compare = true;
+      chooseStep('Dysfunction');
+      return;
+    }
+    state.chain = action.chain ?? 'OKC';
+    state.angle = action.angle;
+    state.direction = action.direction;
+    chooseStep('Kinematics');
+  });
+  treeNavigation = operation.catch(() => {});
+  return operation;
+}
+
 const otherTopics = el('soft-topic');
 otherTopics.append(new Option('髕腱、支持帶與脛腓韌帶', ''));
 for (const [groupId, group] of Object.entries(kneeGroups)) {
@@ -684,7 +746,7 @@ fetch(new URL('./data/nkt-index.json', import.meta.url)).then(response => {
   indexData = data;
   if (state.step === 'NKT') renderLesson();
 }).catch(() => { /* The live reference remains linked. */ });
-createViewer(el('stage'), [...el('stage').querySelectorAll('.pane')], () => state, updateReading, selectHighlight)
+const viewerReady = createViewer(el('stage'), [...el('stage').querySelectorAll('.pane')], () => state, updateReading, selectHighlight)
   .then(instance => {
     viewer = instance;
     el('viewer-status').hidden = true;
@@ -695,3 +757,5 @@ createViewer(el('stage'), [...el('stage').querySelectorAll('.pane')], () => stat
     console.error(error);
     el('viewer-status').textContent = '3D 模型無法載入。請使用支援 WebGL 2 的瀏覽器並重新整理。';
   });
+
+mountKneeTree(el('knee-tree'), selectTreeAction);
