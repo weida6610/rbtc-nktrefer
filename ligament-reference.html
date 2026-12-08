@@ -873,7 +873,7 @@
 
   let selected = '';
   const requestedStructure = new URLSearchParams(window.location.search).get('structure');
-  if (requestedStructure === 'ACL' || requestedStructure === 'PCL') {
+  if (['ACL', 'PCL', 'MCL', 'LCL'].includes(requestedStructure)) {
     selected = 'knee';
     query.value = requestedStructure;
   }

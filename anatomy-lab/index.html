@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="以互動 3D 右膝模型學習 ACL、PCL、膝關節運動學與 RBTC 功能訓練。">
+  <meta name="description" content="以互動 3D 右膝模型學習 ACL、PCL、MCL、LCL 與下肢連動與 RBTC 功能訓練。">
   <meta name="theme-color" content="#1f3d46">
   <title>膝關節｜RBTC Dynamic Anatomy Lab</title>
   <link rel="icon" href="data:,">
@@ -33,7 +33,7 @@
   <main class="wrap">
     <div class="intro">
       <div>
-        <p class="overline">PHASE 01 <span aria-hidden="true">/</span> KNEE JOINT</p>
+        <p class="overline">KNEE JOINT <span aria-hidden="true">/</span> LOWER LIMB</p>
         <h1 id="lesson-title">右膝關節</h1>
         <p id="lesson-summary">以股骨、脛骨和髕骨建立方向感，觀察 ACL、PCL 的交叉走向。</p>
       </div>
@@ -41,6 +41,8 @@
         <button type="button" data-topic="normal" aria-pressed="true">Normal Knee</button>
         <button type="button" data-topic="ACL" aria-pressed="false">ACL</button>
         <button type="button" data-topic="PCL" aria-pressed="false">PCL</button>
+        <button type="button" data-topic="MCL" aria-pressed="false">MCL</button>
+        <button type="button" data-topic="LCL" aria-pressed="false">LCL</button>
       </div>
     </div>
     <div class="lab-grid">
@@ -52,6 +54,13 @@
             <button type="button" id="fullscreen"><span aria-hidden="true">⛶</span> 全螢幕</button>
           </div>
         </header>
+        <div class="model-bar">
+          <div class="seg" id="model-view" aria-label="模型視圖">
+            <button type="button" data-model="knee" aria-pressed="true">膝部近景</button>
+            <button type="button" data-model="chain" aria-pressed="false" disabled>下肢連動</button>
+          </div>
+          <span id="model-note" class="fine">右膝 · ACL / PCL / MCL / LCL</span>
+        </div>
         <div class="stage" id="stage">
           <div class="panes">
             <div class="pane"><span class="pane-title">正常</span></div>
@@ -66,7 +75,7 @@
             <button type="button" data-view="medial" aria-pressed="false">內側</button>
             <button type="button" data-view="lateral" aria-pressed="false">外側</button>
           </div>
-          <span id="guide-legend" hidden><b>青</b> 滑動 · <b>金</b> 位移偏差 · <b>紫</b> 旋轉</span>
+          <span id="guide-legend" hidden><b>青</b> 滑動 · <b>金</b> 位移偏差 · <b>紫</b> 旋轉 · <b>橘</b> 內外翻</span>
           <span class="gesture-desktop">拖曳旋轉 · 滾輪縮放 · 右鍵平移</span>
           <span class="gesture-mobile">單指旋轉 · 雙指縮放／平移</span>
         </div>
@@ -82,6 +91,16 @@
       <aside class="control card" aria-label="模型與動作控制">
         <div class="control-head"><h2>動作設定</h2><button type="button" class="text-button" id="neutral">恢復中立位</button></div>
         <div class="control-permanent">
+          <section class="chain-panel" id="chain-panel" hidden>
+            <label for="chain-demo">承重示範</label>
+            <select id="chain-demo"></select>
+            <p class="fine" id="chain-description"></p>
+            <p class="fine">膝內移描述整體位置。膝外翻使用股骨與脛骨的相對角度。各段可獨立調整。</p>
+            <details>
+              <summary>微調足踝、脛骨與骨盆</summary>
+              <div id="chain-sliders"></div>
+            </details>
+          </section>
           <fieldset>
             <legend>動力鏈</legend>
             <div class="seg full" id="chains">
@@ -111,8 +130,13 @@
             <input id="rotation" type="range" min="-100" max="100" step="1" value="0">
             <div class="range-axis"><span>外旋 ER</span><span>示意值</span><span>內旋 IR</span></div>
           </div>
+          <div class="slider">
+            <label for="coronal">膝內翻／外翻 <output id="coronal-readout">0</output></label>
+            <input id="coronal" type="range" min="-100" max="100" step="1" value="0">
+            <div class="range-axis"><span>內翻 Varus</span><span>示意值</span><span>外翻 Valgus</span></div>
+          </div>
           <section class="compare-settings" id="compare-settings" hidden>
-            <label for="scenario">異常情境</label>
+            <label for="scenario" id="scenario-label">韌帶情境</label>
             <select id="scenario"></select>
             <div class="seg full modes" id="modes" aria-label="比較模式">
               <button type="button" data-mode="Normal" aria-pressed="true">Normal</button>

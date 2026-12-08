@@ -7,6 +7,16 @@ import struct
 from zipfile import ZipFile
 
 BONES = {"femur": "FJ3365", "tibia": "FJ3387", "fibula": "FJ3366", "patella": "FJ3381"}
+# Same source coordinate system as the cropped right knee. The full foot
+# is kept as a fixed reference for the illustrated weight-bearing task.
+CHAIN_BONES = {
+    **BONES, "pelvis_right": "FJ3152", "pelvis_left": "FJ3288", "sacrum": "FJ3393",
+    "talus": "FJ3385", "calcaneus": "FJ3360", "navicular": "FJ3308", "cuboid": "FJ3364",
+    "cuneiform_medial": "FJ3377", "cuneiform_intermediate": "FJ3370", "cuneiform_lateral": "FJ3373",
+    **{f"metatarsal_{i}": f"FJ{3351 + (i-1)*2}" for i in range(1, 6)},
+    **{f"phalanx_{i}": f"FJ{identifier}" for i, identifier in enumerate(
+        (3310, 3192, 3319, 3300, 3189, 3320, 3301, 3190, 3321, 3302, 3191, 3324, 3305, 3195), 1)},
+}
 PIVOT = (-74, -75, 393)
 CUTS = {"femur": 505.3, "tibia": 249.3, "fibula": 249.3}
 
@@ -59,9 +69,10 @@ def positions(triangles):
     return list(unique), indices
 
 
-def write_glb(archive, output):
+def write_glb(archive, output, bones=BONES, cuts=CUTS):
     binary = bytearray()
-    doc = dict(asset={"version": "2.0", "copyright": "BodyParts3D, © The Database Center for Life Science, CC BY 4.0. Cropped and reoriented by RBTC."},
+    changes = "Cropped and reoriented by RBTC." if cuts else "Reoriented and scaled by RBTC."
+    doc = dict(asset={"version": "2.0", "copyright": f"BodyParts3D, © The Database Center for Life Science, CC BY 4.0. {changes}"},
                scene=0, scenes=[{"nodes": []}], nodes=[], meshes=[], bufferViews=[], accessors=[])
 
     def accessor(raw, target, component, count, kind, **bounds):
@@ -74,10 +85,10 @@ def write_glb(archive, output):
         doc["accessors"].append(dict(bufferView=view, componentType=component, count=count, type=kind, **bounds))
         return idx
 
-    for name, source_id in BONES.items():
+    for name, source_id in bones.items():
         member = next(path for path in archive.namelist() if path.endswith(f"/{source_id}.obj"))
         coords, faces = read_obj(archive.read(member).decode("utf-8"))
-        sections = crop(coords, faces, CUTS[name], name != "femur") if name in CUTS else [
+        sections = crop(coords, faces, cuts[name], name != "femur") if name in cuts else [
             [tuple(coords[index] for index in face) for face in faces]
         ]
         for label, triangles in zip([name, f"{name}_cut"], sections):
@@ -103,6 +114,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--chain", action="store_true", help="Export the full lower-limb model")
     args = parser.parse_args()
     with ZipFile(args.archive) as source_archive:
-        write_glb(source_archive, args.output)
+        if args.chain:
+            write_glb(source_archive, args.output, CHAIN_BONES, {})
+        else:
+            write_glb(source_archive, args.output)

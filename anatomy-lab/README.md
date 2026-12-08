@@ -1,19 +1,26 @@
-# RBTC Dynamic Anatomy Lab · Phase 01
+# RBTC Dynamic Anatomy Lab · 右膝與下肢連動
 
-右膝、ACL 與 PCL 教學模組。由原始 GitHub Pages 專案新增 `/anatomy-lab/`。從 Git 根目錄執行 `python3 -m http.server 8765`，然後開啟 [本機預覽](http://localhost:8765/anatomy-lab/)。
+右膝、ACL、PCL、MCL、LCL 與骨盆至右足的教學模組。由原始 GitHub Pages 專案新增 `/anatomy-lab/`。從 Git 根目錄執行 `python3 -m http.server 8765`，然後開啟 [本機預覽](http://localhost:8765/anatomy-lab/)。
 
 ## 架構與資料
 
 - `index.html`、`styles.css`、`app.js` 管理靜態頁面、可及性控制、教學流程與 Retest。紀錄存於目前瀏覽器及站點的 LocalStorage。
 - `viewer.js` 使用 Three.js 0.187.0、OrbitControls 與 GLTFLoader。兩個視窗共用一個 WebGL renderer、一組鏡頭與輸入，由各自的場景套用同一時間、屈曲角度與比例。原站是無框架靜態網站，直接使用 Three.js 可沿用 GitHub Pages 部署。React Three Fiber 會額外引入 React 和建置流程。
-- `data/kinematics.js` 儲存座標、附著點、示意位移尺度與八個情境。股骨座標系用正 X 定義屈膝軸，以脛股相對變換呈現 OKC。CKC 對相對變換取反，用固定脛骨作參照。腓骨和半月板跟隨脛骨。
-- `data/lessons.js` 管理解剖內容、四種 NKT 功能假設、修正方針與參考文獻。`data/training.js` 定義四種動作、三個 Level、ACL／PCL 提示，以及依功能缺失排列的候選清單。
-- `data/nkt-index.json` 為原有 `ligament-reference.html` 嵌入資料中的 ACL／PCL 子集。更新韌帶索引後執行 `node scripts/update-knee-index.mjs`。整合頁上的連結帶入 ACL／PCL 搜尋，獨立私有預覽連到現行正式索引。
+- `data/kinematics.js` 儲存座標、附著點、示意位移尺度與十二個韌帶情境。股骨座標系用正 X 定義屈膝軸，以脛股相對變換呈現 OKC。CKC 對相對變換取反，用固定脛骨作參照。腓骨和半月板跟隨脛骨。
+- `data/lessons.js` 管理解剖內容、各韌帶的 NKT 功能假設、修正方針與參考文獻。`data/training.js` 定義四種動作、三個 Level、不同韌帶的觀察提示，以及依功能缺失排列的候選清單。
+- `data/nkt-index.json` 為原有 `ligament-reference.html` 嵌入資料中的 ACL、PCL、MCL、LCL 子集。更新韌帶索引後執行 `node scripts/update-knee-index.mjs`。整合頁上的連結帶入韌帶搜尋，獨立私有預覽連到現行正式索引。
 - [模型授權與改造記錄](./model-credits.md) 列出官方 IS-A BodyParts3D 4.0 檔案。優先選擇官方 CC BY 4.0 網格。Z-Anatomy 提供另一組 CC BY-SA 4.0 可用資料，Phase 01 使用原始 BodyParts3D 骨骼並依同一幾何建立軟組織示意，授權與轉換可追溯。
+
+## 膝副韌帶與承重連動
+
+- MCL 和 LCL 可個別顯示、隱藏與高亮。MCL 的遠端附著在脛骨，LCL 在腓骨頭。兩者以單條可變形中心路徑示意，MCL 主要展示淺層。用冠狀面控制將內翻或外翻加到同一屈膝角度，可搭配脛股旋轉、位移與原有 Normal／Dysfunction／Correction 模式。
+- 切換「下肢連動」仍保留當下膝屈曲、脛股相對位移、冠狀面與旋轉設定。全長骨架使用相同膝中心與相對變換。足部固定在場景；踝以距骨上方的點為轉動中心，帶動小腿與股骨。骨盆位置跟隨股骨頭，並可獨立示意側傾及水平轉向。股骨相對骨盆讀值來自模型姿勢。
+- 承重預設包含屈膝承重、較少踝背屈及單腳承重膝內移。小腿側傾、脛骨相對足部的轉向、骨盆側傾及水平轉向可獨立控制。膝內移描述整體位置，膝外翻描述股骨與脛骨的相對角度。角度與偏差為教學模型設定。
+- 「正常」是同角度的參照姿勢。調整單一控制項可觀察模型中其他骨段的位置變化。人體實際動作受關節面接觸、足底支撐、軀幹和肌力策略影響，需獨立觀察。
 
 ### 更新資產
 
-執行 `python3 scripts/build-knee-mesh.py /path/to/isa_BP3D_4.0_obj_99.zip anatomy-lab/assets/right-knee.glb` 可重建骨骼。
+執行 `python3 scripts/build-knee-mesh.py /path/to/isa_BP3D_4.0_obj_99.zip anatomy-lab/assets/right-knee.glb` 可重建膝近景骨骼。執行 `python3 scripts/build-knee-mesh.py /path/to/isa_BP3D_4.0_obj_99.zip anatomy-lab/assets/right-chain.glb --chain` 可重建全下肢。
 
 Three.js 靜態套件由 `scripts/knee-three-entry.js` 打包。依賴為 `three@0.187.0`、`esbuild@0.28.2`。在可解析這兩個依賴的環境執行 `esbuild scripts/knee-three-entry.js --bundle --format=esm --minify --legal-comments=eof --target=safari15 --outfile=anatomy-lab/lib/three.js`。日常編輯教材與運動參數時直接使用靜態伺服器。
 
@@ -28,6 +35,8 @@ Three.js 靜態套件由 `scripts/knee-three-entry.js` 打包。依賴為 `three
 
 1. 在前、後、內與外側視角比對四個附著中心、股骨髁間旋轉軸與脛骨旋轉方向。
 2. 觀察伸直、終末解鎖、30°、60°、90° 及屈曲末端的骨面距離、髕骨滑車路徑、韌帶走向及半月板示意形狀。
-3. 確認八個動畫的幅度、時間與展示角度，以及四則 NKT 角色案例、修正提示、進退階及重測用語。
+3. 確認十二個膝情境的幅度、時間與展示角度，以及各韌帶的 NKT 角色案例、修正提示、進退階及重測用語。
 4. 取得任務書提到的 3D 參考錄影後，核對互動與教學節奏。此聊天附上的 6.8 秒影片為健身房實拍。
 5. 以 iPhone、iPad 實機重測雙指縮放、平移、全螢幕與連續播放效能。
+
+6. 核對淺層 MCL、LCL 的附著中心，及內外翻方向。核對踝軸、骨盆跟隨髖中心的定位，以及三個承重示範的骨段排列。

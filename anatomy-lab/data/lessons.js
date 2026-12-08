@@ -1,7 +1,11 @@
+import { collateralAnatomy, collateralAssessments, collateralSources } from './collateral-lessons.js';
+import { chainSources } from './lower-chain.js';
+
 export const anatomy = {
+  ...collateralAnatomy,
   normal: {
     title: '右膝關節',
-    summary: '以股骨、脛骨和髕骨建立方向感。打開骨骼透明度後，觀察 ACL、PCL 在髁間區的交叉走向。',
+    summary: '以股骨、脛骨和髕骨建立方向感。打開骨骼透明度後，觀察 ACL、PCL 的交叉走向，以及 MCL、LCL 在膝兩側的附著。',
     anatomy: '股骨與脛骨形成脛股關節。髕骨沿股骨滑車移動。半月板位於脛骨平台上，協助分配接觸負荷。',
   },
   ACL: {
@@ -27,6 +31,7 @@ export const anatomy = {
 };
 
 export const assessments = {
+  ...collateralAssessments,
   ACL: {
     compensator: {
       result: '教學案例中，原始測試在 ACL 相關 TL／Stim 條件下改變，候選配對於 IM 與重測後仍一致。',
@@ -74,6 +79,8 @@ export const assessments = {
 };
 
 export const sources = [
+  ...collateralSources,
+  ...chainSources,
   ['University of Oklahoma Health Sciences Center · Biomechanics of the Knee', 'https://www.ouhsc.edu/bserdac/dthompso/web/namics/kneeak.htm'],
   ['McGinty 等 · 脛股與髕股關節生物力學', 'https://pubmed.ncbi.nlm.nih.gov/10656977/'],
   ['Maniar 等 · 肌肉作用與 ACL 負荷回顧', 'https://doi.org/10.1007/s40279-022-01674-3'],

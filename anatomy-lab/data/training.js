@@ -1,4 +1,5 @@
 export const goals = {
+  coronal: { label: '膝內外翻與負重控制', priority: ['RFESS', 'Squat'], supporting: ['SLRDL'], supported: true },
   anterior: { label: '前移控制', priority: ['RFESS', 'Squat'], supporting: ['SLRDL'] },
   posterior: { label: '後移控制', priority: ['RFESS', 'Squat'], supporting: ['Deadlift'] },
   hip: { label: '髖主導', priority: ['SLRDL', 'Deadlift'], supporting: ['RFESS'] },
@@ -57,3 +58,23 @@ export const training = {
     ],
   },
 };
+
+export function exerciseCues(id, focus) {
+  const existing = training[id].cues[focus];
+  if (existing) return existing;
+  const medial = focus === 'MCL';
+  const labels = {
+    SLRDL: ['單腳髖鉸鏈與骨盆控制', '原幅度的單腳鉸鏈'],
+    RFESS: ['前腳承重與離心控制', '原深度的 RFESS'],
+    Squat: ['兩腳的承重轉換與屈伸控制', '原深度的深蹲'],
+    Deadlift: ['起槓到站立時的髖膝協調', '同起槓高度的硬舉'],
+  };
+  return {
+    aim: '觀察' + labels[id][0] + '。',
+    motion: '比較股骨、脛骨的相對排列及' + (medial ? '膝外翻' : '膝內翻') + '出現的時機。',
+    cue: '踩穩支撐腳，在可控制的深度內平穩移動。',
+    watch: '看骨盆移位、小腿側傾或旋轉是否與膝位置改變同時出現。',
+    regress: '如穩定度或動作品質下降，先降低深度或負荷，必要時加支撐。',
+    retest: '重做' + labels[id][1] + '，比較原測項、膝位置與症狀。',
+  };
+}

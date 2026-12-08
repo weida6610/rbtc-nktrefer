@@ -6,6 +6,7 @@ export const motion = {
   terminalRotation: 8,
   glideScale: 0.11,
   rotationScale: 10,
+  coronalScale: 11,
   startAngle: 22,
 };
 
@@ -24,9 +25,21 @@ export const structures = {
     femur: [0.040, -0.100, 0.040], tibia: [0.0324, -0.3166, -0.1293],
     width: 0.050, depth: 0.031, bend: -0.086,
   },
+  MCL: {
+    name: '膝內側副韌帶', en: 'MCL', color: 0xfb9a69, distal: 'tibia',
+    femur: [0.4135, 0.0338, -0.0692], endpoint: [0.1749, -0.7422, 0.0784],
+    width: 0.071, depth: 0.023, bend: 0.012, lateralBend: 0.12,
+  },
+  LCL: {
+    name: '膝外側副韌帶', en: 'LCL', color: 0x83bbff, distal: 'fibula',
+    femur: [-0.3535, 0.0422, -0.0923], endpoint: [-0.4077, -0.4128, -0.1460],
+    width: 0.032, depth: 0.027, bend: -0.006, lateralBend: -0.04,
+  },
   medialMeniscus: { name: '內側半月板', en: 'Medial meniscus', center: [0.18, -0.225, 0.039], radii: [0.175, 0.23], open: Math.PI },
   lateralMeniscus: { name: '外側半月板', en: 'Lateral meniscus', center: [-0.176, -0.226, 0.018], radii: [0.174, 0.208], open: 0 },
 };
+
+export const ligaments = Object.keys(structures).filter(id => structures[id].femur);
 
 export const scenarios = {
   ACL: [
@@ -49,6 +62,18 @@ export const scenarios = {
     { id: 'PCL-04', title: '負重屈膝控制', en: 'Loaded Knee Flexion Control', angle: 65, ap: -0.79, rotation: 0, focus: 'quadriceps', profile: 'loaded', chain: 'CKC',
       description: '以 CKC 觀察屈膝深度、肌肉策略與可能的後向剪力。負重屈膝本身是正常動作。' },
   ],
+  MCL: [
+    { id: 'MCL-01', title: '外翻與內側間隙', en: 'Valgus and medial joint opening', angle: 28, ap: 0, rotation: 0, coronal: 0.79, focus: 'coronal',
+      description: '固定相同膝屈曲角度，比較脛骨相對股骨外翻時的內側間隙和 MCL 幾何長度。' },
+    { id: 'MCL-02', title: '承重時的膝內移', en: 'Medial knee motion in weight-bearing', angle: 40, ap: 0, rotation: 0.2, coronal: 0.47, focus: 'coronal', chain: 'CKC', wholeLimb: 'inward',
+      description: '先看膝部近景，再切換下肢連動。觀察骨盆、小腿側傾和膝外翻如何共同改變畫面上的膝位置。' },
+  ],
+  LCL: [
+    { id: 'LCL-01', title: '內翻與外側間隙', en: 'Varus and lateral joint opening', angle: 28, ap: 0, rotation: 0, coronal: -0.79, focus: 'coronal',
+      description: '保持相同屈膝角度，比較脛骨相對股骨內翻，以及腓骨頭端與外側間隙的變化。' },
+    { id: 'LCL-02', title: '內翻合併相對旋轉', en: 'Varus with tibial rotation', angle: 43, ap: 0, rotation: -0.62, coronal: -0.59, focus: 'rotation', chain: 'CKC',
+      description: '分開拖動內外翻和脛骨旋轉，看相同屈曲角度下的組合差異。後外側穩定性還涉及其他結構。' },
+  ],
 };
 
 export const smoothstep = t => {
@@ -64,8 +89,8 @@ const envelope = {
 };
 
 export function pose(state, mode) {
-  const { angle, ap, rotation, scenario, hyper } = state;
-  const phase = envelope[scenario?.profile]?.(angle) ?? 1;
+  const { angle, ap, rotation, coronal = 0, scenario, hyper } = state;
+  const phase = state.useChainDemo ? 1 : (envelope[scenario?.profile]?.(angle) ?? 1);
   const correction = mode === 'Correction' ? 0.25 : 1;
   const weight = mode === 'Normal' ? 0 : correction;
   const bias = ap * motion.glideScale * phase * weight;
@@ -78,6 +103,7 @@ export function pose(state, mode) {
     spin: -motion.terminalRotation * terminal + spin,
     bias,
     rotationBias: spin,
+    coronal: coronal * motion.coronalScale * phase * weight,
   };
 }
 

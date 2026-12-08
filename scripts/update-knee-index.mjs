@@ -4,7 +4,7 @@ const html = readFileSync(new URL('ligament-reference.html', root), 'utf8');
 const match = html.match(/<script type="application\/json" id="reference-data">([\s\S]*?)<\/script>/);
 if (!match) throw new Error('找不到韌帶索引資料');
 const knee = JSON.parse(match[1]).regions.find(region => region.id === 'knee');
-const data = Object.fromEntries(['ACL', 'PCL'].map(id => {
+const data = Object.fromEntries(['ACL', 'PCL', 'MCL', 'LCL'].map(id => {
   const entry = knee?.entries.find(item => item.name.startsWith(id + ' '));
   if (!entry) throw new Error('索引缺少 ' + id);
   const { name, location, testMuscles, relatedMuscles, commonPairs } = entry;

@@ -1,4 +1,4 @@
-# 右膝模型授權及修改記錄
+# 右膝與下肢模型授權及修改記錄
 
 BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International.
 
@@ -16,3 +16,17 @@ BodyParts3D, © The Database Center for Life Science licensed under CC Attributi
 RBTC 保留關節附近的原始表面與髕骨，裁切股骨、脛骨與腓骨的骨幹並補上裁切面。模型共同移原點至股骨髁間區，重新定向為 +X 內側、+Y 近端、+Z 前側，縮放後以四組獨立 GLB 網格載入。瀏覽器重建頂點法線並套用示意材質。
 
 RBTC 依骨性標誌建立 ACL、PCL 的單束中心路徑、附著中心與半月板外形。附著位置參考 [ACL 原生解剖回顧](https://pmc.ncbi.nlm.nih.gov/articles/PMC4481246/)及 [PCL 解剖和生物力學回顧](https://pmc.ncbi.nlm.nih.gov/articles/PMC6105479/)，並在原始骨網格表面校對。Victor 仍須確認附著中心、旋轉軸心、髕骨滑行和半月板形態。
+
+## 骨盆至右足
+
+使用同一官方資料包與同一膝部原點，另輸出 `right-chain.glb`。保留全長股骨、脛骨、腓骨、髕骨，以及左右髖骨、薦骨、右距骨、右跟骨、右中足、五根蹠骨與十四根趾骨。資產載入後保留骨骼間的原始配準，髕骨、股骨、脛骨與骨盆由相對變換帶動，足部在承重場景中固定。輸出中未裁切骨幹。
+
+| 額外結構 | 官方 IS-A 物件 |
+| --- | --- |
+| 右髖骨、左髖骨、薦骨 | FJ3152、FJ3288、FJ3393 |
+| 右距骨、右跟骨、右舟狀骨、右骰骨 | FJ3385、FJ3360、FJ3308、FJ3364 |
+| 右內側、中間、外側楔骨 | FJ3377、FJ3370、FJ3373 |
+| 五根右蹠骨 | FJ3351、FJ3353、FJ3355、FJ3357、FJ3359 |
+| 十四根右趾骨 | FJ3310、FJ3192、FJ3319、FJ3300、FJ3189、FJ3320、FJ3301、FJ3190、FJ3321、FJ3302、FJ3191、FJ3324、FJ3305、FJ3195 |
+
+淺層 MCL 與 LCL 為新增的可變形教學網格。附著中心依解剖文獻的骨性標誌在此骨網格上定位，層次、附著範圍、軸心及承重軌跡有待 Victor 校核。 [MCL 骨性附著研究](https://pubmed.ncbi.nlm.nih.gov/32737529/) · [LCL 骨性附著研究](https://pubmed.ncbi.nlm.nih.gov/14623649/)

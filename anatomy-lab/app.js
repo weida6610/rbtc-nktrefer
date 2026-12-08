@@ -1,6 +1,7 @@
 import { anatomy, assessments, sources, modelNote, lengthNote, professional } from './data/lessons.js';
-import { arthrokinematics, motion, scenarios, structures } from './data/kinematics.js';
-import { goals, training } from './data/training.js';
+import { arthrokinematics, ligaments, motion, scenarios, structures } from './data/kinematics.js';
+import { exerciseCues, goals, training } from './data/training.js';
+import { chainControls, chainDemos, chainStructures } from './data/lower-chain.js';
 import { createViewer } from './viewer.js';
 
 const el = id => document.getElementById(id);
@@ -16,11 +17,15 @@ const steps = {
   Retest: '重新檢測',
 };
 const stepOrder = Object.keys(steps);
+const collateral = topic => topic === 'MCL' || topic === 'LCL';
+const kneeView = () => state.topic === 'MCL' ? 'medialOblique' : 'oblique';
+const visibleByDefault = Object.fromEntries(Object.keys({ ...structures, ...chainStructures }).map(id => [id, !collateral(id)]));
 const state = {
   step: 'Anatomy', topic: 'normal', mode: 'Normal', chain: 'OKC', direction: 'flexion',
-  compare: false, angle: motion.startAngle, ap: 0, rotation: 0, playing: false, hyper: false,
-  scenario: null, highlight: null, boneOpacity: 1, ligamentOpacity: { ACL: 1, PCL: 1 },
-  visible: Object.fromEntries(Object.keys(structures).map(id => [id, true])),
+  compare: false, angle: motion.startAngle, ap: 0, rotation: 0, coronal: 0, playing: false, hyper: false,
+  model: 'knee', chainDemo: 'reference', useChainDemo: false,
+  scenario: null, highlight: null, boneOpacity: 1, ligamentOpacity: Object.fromEntries(ligaments.map(id => [id, 1])),
+  visible: { ...visibleByDefault },
   boneLabels: true, ligamentLabels: true, attachments: false, arrows: false, lengthColors: false,
   role: 'compensator', goal: 'anterior', focus: 'ACL', levels: {}, expanded: new Set(),
 };
@@ -43,6 +48,9 @@ let viewer;
 let indexData;
 let lastTime = 0;
 let lastReading = '';
+let previousChain = 'OKC';
+const chainSliderIds = Object.keys(chainControls);
+
 
 function indexUrl(topic) {
   const url = new URL(originalIndex);
@@ -74,6 +82,13 @@ function updateSliders() {
   el('ap-readout').value = signed(Math.round(state.ap * 100));
   el('rotation').value = Math.round(state.rotation * 100);
   el('rotation-readout').value = signed(Math.round(state.rotation * 100));
+  el('coronal').value = Math.round(state.coronal * 100);
+  el('coronal-readout').value = signed(Math.round(state.coronal * 100));
+  for (const key of chainSliderIds) {
+    const value = Math.round((state[key] ?? 0) * 100);
+    el(key).value = value;
+    el(key + '-readout').value = signed(value);
+  }
   const percent = 100 * state.angle / motion.flexionLimit;
   const progress = state.direction === 'flexion' ? percent : 100 - percent;
   el('progress').value = progress;
@@ -94,7 +109,17 @@ function renderControls() {
   selectPressed('chains', 'chain', state.chain);
   selectPressed('directions', 'direction', state.direction);
   selectPressed('modes', 'mode', state.mode);
-  el('compare-settings').hidden = !state.scenario;
+  selectPressed('model-view', 'model', state.model);
+  const linked = state.model === 'chain';
+  el('chain-panel').hidden = !linked;
+  el('chains').querySelector('[data-chain=OKC]').disabled = linked;
+  el('model-note').textContent = linked ? '右足固定 · CKC' : '右膝 · ACL / PCL / MCL / LCL';
+  el('stage').dataset.model = state.model;
+  el('chain-demo').value = state.chainDemo;
+  el('chain-description').textContent = chainDemos[state.chainDemo].description;
+  el('compare-settings').hidden = !state.scenario && !linked;
+  el('scenario').hidden = el('scenario-label').hidden = !state.scenario;
+  for (const row of el('structure-list').querySelectorAll('[data-chain-layer]')) row.hidden = !linked;
   el('hyper-row').hidden = !state.scenario?.hyper;
   el('hyper').checked = state.hyper;
   el('compare').checked = state.compare;
@@ -125,13 +150,14 @@ function updateTopic(topic) {
   document.querySelectorAll('[data-index-link]').forEach(anchor => { anchor.href = indexUrl(topic); });
   const ligament = topic !== 'normal';
   state.scenario = ligament ? scenarios[topic][0] : null;
+  for (const id of ligaments) state.visible[id] = collateral(topic) ? collateral(id) : !collateral(id);
   el('scenario').replaceChildren(...(scenarios[topic] ?? []).map(item => new Option(item.id + ' · ' + item.title, item.id)));
   state.highlight = ligament ? topic : null;
   if (ligament) {
     state.focus = topic;
     state.visible[topic] = true;
     state.goal = state.scenario.focus;
-    state.boneOpacity = 0.34;
+    state.boneOpacity = collateral(topic) ? 0.92 : 0.34;
     state.attachments = true;
   } else {
     state.boneOpacity = 1;
@@ -139,13 +165,21 @@ function updateTopic(topic) {
   }
 }
 
+function setChainOffsets(demo = {}) {
+  for (const key of chainSliderIds) state[key] = demo[key] ?? 0;
+}
+
 function prepareScenario(scenario) {
   state.scenario = scenario;
   state.angle = scenario.angle;
   state.ap = scenario.ap;
   state.rotation = scenario.rotation;
+  state.coronal = scenario.coronal ?? 0;
   state.hyper = false;
-  state.chain = scenario.chain ?? 'OKC';
+  state.useChainDemo = false;
+  state.chainDemo = scenario.wholeLimb ?? 'reference';
+  setChainOffsets(chainDemos[state.chainDemo]);
+  state.chain = state.model === 'chain' ? 'CKC' : (scenario.chain ?? 'OKC');
   state.goal = scenario.focus;
   state.arrows = true;
   state.direction = 'flexion';
@@ -166,6 +200,7 @@ function chooseStep(step, scroll = false) {
     state.compare = false;
     state.ap = 0;
     state.rotation = 0;
+    state.coronal = 0;
     state.hyper = false;
     state.arrows = step === 'Kinematics';
   }
@@ -185,7 +220,7 @@ const anatomyPanel = () => {
   const parts = Object.entries(structures).map(([id, spec]) => '<li>' +
     (state.topic === id ? '<strong>' + spec.name + ' ' + spec.en + '</strong>' : spec.name + ' ' + spec.en) + '</li>');
   return '<p>' + topic.anatomy + '</p><details><summary>右膝模型結構</summary><ul>' + parts.join('') +
-    '</ul></details><p class="note">ACL、PCL 與兩側半月板是依骨性標誌建立的教學示意。附著區、軸心與髕骨軌跡待 Victor 校核。</p>';
+    '</ul></details><p class="note">韌帶與兩側半月板是依骨性標誌建立的教學示意。附著區、軸心與髕骨軌跡待 Victor 校核。</p>';
 };
 
 const kinematicsPanel = () => '<div id="kinematics-live"></div><p>屈曲時髕骨沿滑車向遠端移動，伸展時回到近端。' +
@@ -210,8 +245,8 @@ function nktPanel() {
     ]) +
     '<button type="button" class="primary" id="use-assessment">依此缺失查看訓練</button>' +
     '<details class="nkt-source"><summary>現有 NKT 索引條目</summary>' + (entry ? describe([
-      ['原索引位置', entry.location], ['課堂測試肌肉', entry.testMuscles.join('／')], ['課堂配對', entry.commonPairs.join('／')],
-    ]) : '<p>可在原索引查詢 ACL 或 PCL。</p>') + '<a href="' + escapeHtml(indexUrl(state.topic)) + '">開啟 RBTC 韌帶與關節囊檢測參考</a></details>' +
+      ['原索引位置', entry.location], ['課堂測試肌肉', entry.testMuscles.join('／')], ['課堂配對', entry.commonPairs?.join('／') ?? '原索引未列出固定配對'],
+    ]) : '<p>可在原索引查詢本條韌帶。</p>') + '<a href="' + escapeHtml(indexUrl(state.topic)) + '">開啟 RBTC 韌帶與關節囊檢測參考</a></details>' +
     '<p class="note">NKT 結果屬課堂功能假設。韌帶的鬆弛、張力與結構損傷需由專業人員依病史與適當檢查判讀。</p>';
 }
 
@@ -224,7 +259,7 @@ function correctionPanel() {
 function exerciseDetail(id, level) {
   const item = training[id];
   const [title, start, process, advance] = item.levels[level];
-  const cues = item.cues[state.focus];
+  const cues = exerciseCues(id, state.focus);
   const slow = goals[state.goal].slow && goals[state.goal].priority.includes(id) ? '以較慢速度下降，再比較原任務的離心控制。' : '';
   return '<h3>' + escapeHtml(title) + '</h3>' + describe([
     ['動作目的', cues.aim], ['起始擺位', start], ['操作過程', process + slow], ['目標動態', cues.motion],
@@ -240,8 +275,8 @@ function trainingPanel() {
   return '<div class="inline-controls"><label for="goal" class="form-label">功能缺失</label><select id="goal">' +
     Object.entries(goals).map(([id, item]) => '<option value="' + id + '"' + (id === state.goal ? ' selected' : '') +
       '>' + item.label + '</option>').join('') + '</select><label for="training-focus" class="form-label">觀察焦點</label>' +
-    '<select id="training-focus"><option' + (state.focus === 'ACL' ? ' selected' : '') + '>ACL</option><option' +
-    (state.focus === 'PCL' ? ' selected' : '') + '>PCL</option></select></div>' +
+    '<select id="training-focus">' + ligaments.map(id => '<option' + (state.focus === id ? ' selected' : '') + '>' +
+    id + '</option>').join('') + '</select></div>' +
     '<p>依功能缺失排列候選動作，搭配原始檢測、動作品質與 Retest 選擇等級。Level 是一般訓練進階架構。</p>' +
     ranked.map(id => {
       const priority = goal.priority.includes(id) ? '優先評估' : goal.supporting.includes(id) ? '輔助動作' : '視情況調整';
@@ -361,17 +396,34 @@ function renderMotionNote() {
 function updateReading(frames, lengths, reference) {
   const info = arthrokinematics(state.chain, state.direction, state.angle);
   const format = value => ((Object.is(value, -0) ? 0 : value).toFixed(1)) + '°';
-  const table = '<table><caption>韌帶幾何長度比</caption><thead><tr><th scope="col">姿勢</th><th scope="col">ACL</th><th scope="col">PCL</th></tr></thead><tbody>' +
+  const shown = ligaments.filter(id => state.visible[id]);
+  const table = shown.length ? '<table><caption>韌帶幾何長度比</caption><thead><tr><th scope="col">姿勢</th>' +
+    shown.map(id => '<th scope="col">' + id + '</th>').join('') + '</tr></thead><tbody>' +
     lengths.map((item, i) => '<tr><th scope="row">' + (state.compare ?
       (i === 0 ? '正常' : poseNames[state.mode === 'Correction' ? 'Correction' : 'Dysfunction']) : poseNames[state.mode]) +
-      '</th><td>' + (item.ACL / reference.ACL).toFixed(2) + '</td><td>' +
-      (item.PCL / reference.PCL).toFixed(2) + '</td></tr>').join('') + '</tbody></table>';
-  const html = describe([
+      '</th>' + shown.map(id => '<td>' + (item[id] / reference[id]).toFixed(2) + '</td>').join('') + '</tr>').join('') +
+    '</tbody></table>' : '';
+  const pair = fn => frames.map(fn).join('／');
+  const direction = (angle, positive, negative) =>
+    Math.abs(angle) < 0.05 ? '中立' : (angle > 0 ? positive : negative) + ' ' + format(Math.abs(angle));
+  const details = [
     ['動力鏈', state.chain + ' · ' + info.moving + '動／' + info.fixed + '參照'],
-    ['模型角度', frames.map(frame => format(frame.angle)).join('／')],
-    ['相對旋轉', frames.map(frame => Math.abs(frame.spin) < .05 ? '中立' : (frame.spin > 0 ? 'IR ' : 'ER ') + format(Math.abs(frame.spin))).join('／')],
-    ['位移偏差', frames.map(frame => Math.abs(frame.bias) < 0.001 ? '參照' : frame.bias > 0 ? '向前' : '向後').join('／')],
-  ]) + table;
+    ['膝屈曲', pair(frame => format(frame.angle))],
+    ['膝冠狀面', pair(frame => direction(frame.coronal, '外翻', '內翻'))],
+    ['脛股相對旋轉', pair(frame => direction(frame.spin, 'IR', 'ER'))],
+    ['位移偏差', pair(frame => Math.abs(frame.bias) < 0.001 ? '參照' : frame.bias > 0 ? '向前' : '向後')],
+  ];
+  if (frames[0].linked) details.push(
+    ['踝背屈', pair(frame => direction(frame.linked.ankleDorsi, '背屈', '蹠屈'))],
+    ['小腿側傾', pair(frame => direction(frame.linked.shankLean, '朝內', '朝外'))],
+    ['脛骨／足部', pair(frame => direction(frame.linked.shankTurn, '內轉', '外轉'))],
+    ['股骨／骨盆', pair(frame => direction(frame.linked.thighTurn, '內旋', '外旋'))],
+    ['大腿前後傾', pair(frame => direction(frame.linked.thighFlexion, '前傾', '後傾'))],
+    ['大腿內外傾', pair(frame => direction(frame.linked.thighAdduction, '內傾', '外傾'))],
+    ['骨盆側傾', pair(frame => direction(frame.linked.pelvisDrop, '左側下降', '左側抬高'))],
+    ['骨盆水平轉向', pair(frame => direction(frame.linked.pelvisTurn, '朝左', '朝右'))],
+  );
+  const html = describe(details) + table;
   if (lastReading !== html) {
     el('pose-reading').innerHTML = html;
     lastReading = html;
@@ -380,10 +432,10 @@ function updateReading(frames, lengths, reference) {
 }
 
 function renderStructures() {
-  el('structure-list').innerHTML = Object.entries(structures).map(([id, part]) =>
-    '<div class="structure"><label class="check"><input type="checkbox" data-visible="' + id + '" checked> ' +
-    part.name + (id === 'ACL' || id === 'PCL' ? ' · ' + id : '') + '</label>' +
-    (id === 'ACL' || id === 'PCL' ? '<label class="individual-opacity"><input type="range" min="12" max="100" value="100" aria-label="' +
+  el('structure-list').innerHTML = Object.entries({ ...structures, ...chainStructures }).map(([id, part]) =>
+    '<div class="structure"' + (id in chainStructures ? ' data-chain-layer' : '') + '><label class="check"><input type="checkbox" data-visible="' + id + '" checked> ' +
+    part.name + (ligaments.includes(id) ? ' · ' + id : '') + '</label>' +
+    (ligaments.includes(id) ? '<label class="individual-opacity"><input type="range" min="12" max="100" value="100" aria-label="' +
       id + ' 不透明度" data-opacity="' + id + '"><output id="opacity-' + id + '">100%</output></label>' : '') +
     '<button type="button" class="layer-focus" data-focus="' + id + '" aria-label="高亮' + part.name +
     '" aria-pressed="false">高亮</button></div>').join('');
@@ -424,9 +476,16 @@ listenGroup('topics', 'topic', topic => {
   state.mode = 'Normal';
   state.compare = false;
   state.angle = motion.startAngle;
-  state.chain = 'OKC';
+  state.chain = state.model === 'chain' ? 'CKC' : 'OKC';
+  state.chainDemo = 'reference';
+  state.useChainDemo = false;
+  setChainOffsets();
   state.direction = 'flexion';
   chooseStep('Anatomy');
+  if (state.model === 'knee' && collateral(topic)) {
+    viewer?.setView(kneeView());
+    selectPressed('views', 'view', '');
+  }
 });
 listenGroup('chains', 'chain', chain => { state.chain = chain; renderControls(); renderMotionNote(); });
 listenGroup('directions', 'direction', direction => { state.direction = direction; renderControls(); renderMotionNote(); });
@@ -435,8 +494,57 @@ listenGroup('modes', 'mode', mode => {
   if (mode === 'Normal') state.compare = false;
   renderControls();
 });
+async function changeModel(model) {
+  if (!viewer || state.model === model) return;
+  const button = el('model-view').querySelector('[data-model=chain]');
+  button.disabled = true;
+  try {
+    if (model === 'chain') {
+      el('viewer-status').textContent = '載入骨盆至右足 3D 模型…';
+      el('viewer-status').hidden = false;
+      previousChain = state.chain;
+    }
+    await viewer.showModel(model);
+    state.model = model;
+    if (model === 'chain') state.chain = 'CKC';
+    else state.chain = previousChain;
+    selectPressed('views', 'view', model === 'chain' ? 'lateral' : '');
+    el('viewer-status').hidden = true;
+    renderControls();
+    renderMotionNote();
+  } catch (error) {
+    console.error(error);
+    el('viewer-status').textContent = '下肢連動模型載入失敗。按「下肢連動」可重試。';
+  } finally {
+    button.disabled = false;
+  }
+}
+listenGroup('model-view', 'model', changeModel);
+el('chain-demo').onchange = event => {
+  const demoId = event.target.value;
+  const demo = chainDemos[demoId];
+  state.chainDemo = demoId;
+  state.useChainDemo = true;
+  state.angle = demo.angle;
+  state.coronal = demo.coronal ?? 0;
+  state.rotation = 0;
+  state.ap = 0;
+  state.hyper = false;
+  setChainOffsets(demo);
+  state.mode = demoId === 'reference' ? 'Normal' : 'Dysfunction';
+  state.compare = demoId !== 'reference';
+  state.arrows = true;
+  viewer?.setView(demoId === 'inward' ? 'anterior' : 'lateral');
+  selectPressed('views', 'view', demoId === 'inward' ? 'anterior' : 'lateral');
+  setPlaying(false);
+  renderControls();
+};
 listenGroup('views', 'view', view => { viewer?.setView(view); selectPressed('views', 'view', view); });
-el('reset-view').onclick = () => { viewer?.setView(); selectPressed('views', 'view', ''); };
+el('reset-view').onclick = () => {
+  const view = state.model === 'chain' ? 'lateral' : kneeView();
+  viewer?.setView(view);
+  selectPressed('views', 'view', state.model === 'chain' ? 'lateral' : '');
+};
 el('fullscreen').onclick = async () => {
   const shell = el('viewer');
   if (document.fullscreenElement) await document.exitFullscreen();
@@ -466,7 +574,8 @@ el('scenario').onchange = event => {
 };
 el('neutral').onclick = () => {
   setPlaying(false);
-  Object.assign(state, { angle: 0, ap: 0, rotation: 0, hyper: false, mode: 'Normal', compare: false });
+  setChainOffsets();
+  Object.assign(state, { angle: 0, ap: 0, rotation: 0, coronal: 0, hyper: false, mode: 'Normal', compare: false, chainDemo: 'reference', useChainDemo: false });
   renderControls();
 };
 el('play').onclick = () => {
@@ -486,7 +595,12 @@ for (const [id, key] of Object.entries({
     renderControls();
   };
 }
-for (const id of ['angle', 'ap', 'rotation', 'progress', 'bone-opacity']) {
+el('chain-demo').replaceChildren(...Object.entries(chainDemos).map(([id, demo]) => new Option(demo.title, id)));
+el('chain-sliders').innerHTML = Object.entries(chainControls).map(([id, entry]) =>
+  '<div class="slider"><label for="' + id + '">' + entry.name + ' <output id="' + id + '-readout">0</output></label>' +
+  '<input id="' + id + '" type="range" min="-100" max="100" step="1" value="0"><div class="range-axis"><span>' +
+  entry.negative + '</span><span>示意值</span><span>' + entry.positive + '</span></div></div>').join('');
+for (const id of ['angle', 'ap', 'rotation', 'coronal', 'progress', 'bone-opacity', ...chainSliderIds]) {
   el(id).oninput = event => {
     const value = Number(event.target.value);
     if (id === 'angle' || id === 'progress') {
@@ -581,6 +695,7 @@ createViewer(el('stage'), [...el('stage').querySelectorAll('.pane')], () => stat
     viewer = instance;
     el('viewer-status').hidden = true;
     el('play').disabled = false;
+    el('model-view').querySelector('[data-model=chain]').disabled = false;
     requestAnimationFrame(advance);
   }).catch(error => {
     console.error(error);

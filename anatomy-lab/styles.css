@@ -202,3 +202,28 @@ summary { cursor: pointer; }
   .camera-bar > span { font-size: 10px; }
   .play { min-width: 62px; padding-inline: 7px; }
 }
+
+.model-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 16px 11px;
+}
+.stage[data-model=chain] .pane-title { color: #f2dfa7; }
+.anatomy-label[data-structure=MCL] { color: #ffc1a0; border-color: #b77a5e; }
+.anatomy-label[data-structure=LCL] { color: #b5d8ff; border-color: #6597c8; }
+#guide-legend b:nth-child(4) { color: #a44b2c; }
+.chain-panel { display: grid; gap: 6px; padding-bottom: 11px; border-bottom: 1px solid var(--line); }
+.chain-panel > label, .chain-panel summary { font-size: 14px; font-weight: 700; }
+.chain-panel summary { margin-top: 4px; }
+#chain-sliders { display: grid; gap: 11px; margin-top: 11px; }
+@media (max-width: 740px) {
+  .stage[data-model=chain] .pane { height: 380px; }
+  .stage[data-model=chain][data-compare=true] .pane { height: 328px; }
+  .topics { max-width: 100%; flex-wrap: wrap; }
+}
+@media (max-width: 420px) {
+  .model-bar { padding-inline: 9px; }
+  .topics button { padding-inline: 8px; }
+}
