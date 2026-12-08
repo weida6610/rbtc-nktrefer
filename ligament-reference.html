@@ -872,6 +872,11 @@
   });
 
   let selected = '';
+  const requestedStructure = new URLSearchParams(window.location.search).get('structure');
+  if (requestedStructure === 'ACL' || requestedStructure === 'PCL') {
+    selected = 'knee';
+    query.value = requestedStructure;
+  }
   const buttons = [{ id: '', name: '全部' }, ...data.regions].map(({ id, name }) => {
     const button = element('button', name);
     button.type = 'button';

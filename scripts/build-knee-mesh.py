@@ -1,0 +1,108 @@
+"""Convert the four CC BY 4.0 BodyParts3D 4.0 OBJ meshes to the lab GLB."""
+import argparse
+import json
+import math
+from pathlib import Path
+import struct
+from zipfile import ZipFile
+
+BONES = {"femur": "FJ3365", "tibia": "FJ3387", "fibula": "FJ3366", "patella": "FJ3381"}
+PIVOT = (-74, -75, 393)
+CUTS = {"femur": 505.3, "tibia": 249.3, "fibula": 249.3}
+
+
+def read_obj(source):
+    points, faces = [], []
+    for line in source.splitlines():
+        fields = line.split()
+        if not fields:
+            continue
+        if fields[0] == "v":
+            points.append(tuple(map(float, fields[1:4])))
+        if fields[0] == "f":
+            ring = [int(value.split("/")[0]) - 1 for value in fields[1:]]
+            faces.extend((ring[0], ring[i], ring[i + 1]) for i in range(1, len(ring) - 1))
+    return points, faces
+
+
+def crop(points, faces, height, keep_above):
+    output, cap = [], set()
+
+    def inside(point):
+        return (point[2] > height) == keep_above
+
+    for face in faces:
+        clipped = []
+        for start, end in zip(face, face[1:] + face[:1]):
+            a, b = points[start], points[end]
+            if inside(a):
+                clipped.append(a)
+            if inside(a) != inside(b):
+                t = (height - a[2]) / (b[2] - a[2])
+                cut = tuple(round(a[i] + t * (b[i] - a[i]), 5) for i in range(2)) + (height,)
+                cap.add(cut)
+                clipped.append(cut)
+        output.extend((clipped[0], clipped[i], clipped[i + 1]) for i in range(1, len(clipped) - 1))
+
+    # The cuts sit on the shafts, where each cross-section is a single ring.
+    center = (sum(p[0] for p in cap) / len(cap), sum(p[1] for p in cap) / len(cap), height)
+    rim = sorted(cap, key=lambda p: math.atan2(p[1] - center[1], p[0] - center[0]), reverse=keep_above)
+    return output, [(center, a, b) for a, b in zip(rim, rim[1:] + rim[:1])]
+
+
+def positions(triangles):
+    unique, indices = {}, []
+    for triangle in triangles:
+        for x, y, z in triangle:
+            point = ((x - PIVOT[0]) / 100, (z - PIVOT[2]) / 100, (PIVOT[1] - y) / 100)
+            indices.append(unique.setdefault(point, len(unique)))
+    return list(unique), indices
+
+
+def write_glb(archive, output):
+    binary = bytearray()
+    doc = dict(asset={"version": "2.0", "copyright": "BodyParts3D, © The Database Center for Life Science, CC BY 4.0. Cropped and reoriented by RBTC."},
+               scene=0, scenes=[{"nodes": []}], nodes=[], meshes=[], bufferViews=[], accessors=[])
+
+    def accessor(raw, target, component, count, kind, **bounds):
+        start = len(binary)
+        binary.extend(raw)
+        binary.extend(b"\0" * (-len(binary) % 4))
+        view = len(doc["bufferViews"])
+        doc["bufferViews"].append(dict(buffer=0, byteOffset=start, byteLength=len(raw), target=target))
+        idx = len(doc["accessors"])
+        doc["accessors"].append(dict(bufferView=view, componentType=component, count=count, type=kind, **bounds))
+        return idx
+
+    for name, source_id in BONES.items():
+        member = next(path for path in archive.namelist() if path.endswith(f"/{source_id}.obj"))
+        coords, faces = read_obj(archive.read(member).decode("utf-8"))
+        sections = crop(coords, faces, CUTS[name], name != "femur") if name in CUTS else [
+            [tuple(coords[index] for index in face) for face in faces]
+        ]
+        for label, triangles in zip([name, f"{name}_cut"], sections):
+            vertices, indices = positions(triangles)
+            axes = list(zip(*vertices))
+            xyz = struct.pack(f"<{len(vertices) * 3}f", *(v for p in vertices for v in p))
+            index_data = struct.pack(f"<{len(indices)}H", *indices)
+            position = accessor(xyz, 34962, 5126, len(vertices), "VEC3", min=list(map(min, axes)), max=list(map(max, axes)))
+            index = accessor(index_data, 34963, 5123, len(indices), "SCALAR")
+            doc["scenes"][0]["nodes"].append(len(doc["nodes"]))
+            doc["nodes"].append(dict(name=label, mesh=len(doc["meshes"])))
+            doc["meshes"].append(dict(name=label, primitives=[dict(attributes={"POSITION": position}, indices=index)]))
+
+    doc["buffers"] = [{"byteLength": len(binary)}]
+    json_data = json.dumps(doc, separators=(",", ":")).encode()
+    json_data += b" " * (-len(json_data) % 4)
+    header = struct.pack("<4sII", b"glTF", 2, 28 + len(json_data) + len(binary))
+    output.write_bytes(header + struct.pack("<I4s", len(json_data), b"JSON") + json_data +
+                       struct.pack("<I4s", len(binary), b"BIN\0") + binary)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("archive", type=Path)
+    parser.add_argument("output", type=Path)
+    args = parser.parse_args()
+    with ZipFile(args.archive) as source_archive:
+        write_glb(source_archive, args.output)
