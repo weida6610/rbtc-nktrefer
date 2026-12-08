@@ -21,49 +21,6 @@ export const collateralAnatomy = {
   },
 };
 
-export const collateralAssessments = {
-  MCL: {
-    compensator: {
-      result: '記錄原 NKT 測項、側別及接觸條件是否改變結果。',
-      hypothesis: '教學假設為待測任務的膝內側穩定需求較高。',
-      observation: '分開記錄脛股外翻、股骨和脛骨旋轉，及骨盆側傾。',
-      muscles: '依原索引觀察髖內收肌群、膕肌、半腱肌、半膜肌、縫匠肌及股薄肌。',
-      correction: '從有支撐的前腳承重開始，比較可控制的膝、髖和骨盆位置。',
-      training: '可評估 Supported RFESS 或 Supported Box Squat。',
-      focus: 'coronal',
-    },
-    compensated: {
-      result: '記錄候選配對、接觸前後的反應與任務條件。',
-      hypothesis: '教學假設為內側穩定策略在部分姿勢出現變化。',
-      observation: '由正面與側面比較前腳負重，並記錄旋轉和落膝方向。',
-      muscles: '髖內收肌群、腿後肌內側、股四頭肌與臀肌。',
-      correction: '分別調整動作深度、支撐與速度，依動作品質選擇。',
-      training: '可評估 Supported RFESS 或 Supported SLRDL。',
-      focus: 'coronal',
-    },
-  },
-  LCL: {
-    compensator: {
-      result: '記錄原 NKT 測項、側別及接觸條件是否改變結果。',
-      hypothesis: '教學假設為待測任務的膝外側穩定需求較高。',
-      observation: '分開記錄膝內翻、下肢旋轉及足底壓力方向。',
-      muscles: '依原索引觀察同側股四頭肌與股二頭肌。',
-      correction: '在可控制的支撐與幅度下，觀察重心轉移及膝的相對排列。',
-      training: '可評估 Supported Box Squat 或 Supported RFESS。',
-      focus: 'coronal',
-    },
-    compensated: {
-      result: '記錄候選配對、接觸前後的反應與任務條件。',
-      hypothesis: '教學假設為外側穩定策略在單腳承重或轉向時出現變化。',
-      observation: '分別比較膝內翻、股骨與脛骨相對旋轉、及小腿整體側傾。',
-      muscles: '股二頭肌、股四頭肌、臀肌與踝周肌群。',
-      correction: '以有支撐的姿勢觀察重心轉移，並依原任務需求選擇調整。',
-      training: '可評估 Supported SLRDL 或 Supported RFESS。',
-      focus: 'rotation',
-    },
-  },
-};
-
 export const collateralSources = [
   ['膝多韌帶運動學回顧', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9235428/'],
   ['內側副韌帶與後斜韌帶骨性附著研究', 'https://pubmed.ncbi.nlm.nih.gov/32737529/'],

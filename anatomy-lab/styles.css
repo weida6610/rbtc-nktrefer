@@ -149,8 +149,8 @@ summary { cursor: pointer; }
 .reading td:first-child, .reading th:first-child { text-align: left; }
 .inline-controls { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin-bottom: 12px; }
 .inline-controls select { max-width: 100%; }
-.exercise, .nkt-source { margin-top: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 9px; }
-.exercise summary, .nkt-source summary { font-weight: 730; }
+.exercise { margin-top: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 9px; }
+.exercise summary { font-weight: 730; }
 .exercise .seg { margin-top: 11px; display: flex; width: fit-content; }
 .priority { font-size: 12px; color: #644c20; margin-left: 5px; font-weight: 600; }
 .exercise h3 { margin-top: 9px; font-size: 15px; }
@@ -309,13 +309,12 @@ summary { cursor: pointer; }
 .tree-leaf[aria-pressed=true] { border-color: #b7cbc1; background: #e0ece7; }
 .tree-leaf-text { display: grid; text-align: left; font-size: 13px; max-width: 100%; }
 .tree-leaf-alt { font-size: 11px; color: #52696c; font-weight: 470; }
-.tree-plane, .tree-pending { color: #52696c; font-size: 11px; white-space: nowrap; }
-.tree-pending { color: #6d582d; }
+.tree-plane { color: #52696c; font-size: 11px; white-space: nowrap; }
 .tree-detail { min-height: 70px; border-top: 1px solid #dfe7df; padding: 10px 4px 2px; margin-top: 10px; }
 .tree-path { font-size: 11px; color: #52696c; }
 .tree-detail-title { font-size: 15px; margin-top: 3px; }
-.tree-detail-copy, .tree-pending-detail { font-size: 13px; line-height: 1.58; margin-top: 5px; }
-.tree-pending-detail { color: #775224; font-weight: 700; }
+.tree-detail-copy, .tree-error { font-size: 13px; line-height: 1.58; margin-top: 5px; }
+.tree-error { color: #775224; font-weight: 700; }
 .tree-view-link { display: inline-block; margin-top: 7px; color: #245c61; font-size: 13px; font-weight: 700; }
 @media (min-width: 1130px) {
   .lab-grid {
@@ -330,3 +329,7 @@ summary { cursor: pointer; }
   .tree-branches { max-height: 305px; }
   .tree-panel input[type=search] { font-size: 16px; }
 }
+
+.tree-reference { display: grid; gap: 3px; margin: 9px 0 0; font-size: 13px; line-height: 1.5; }
+.tree-reference dt { font-weight: 700; }
+.tree-reference dd { margin: 0 0 6px; color: #415e63; }

@@ -6,9 +6,7 @@
       "同側：股四頭肌、腹直肌、頸屈肌、胸鎖乳突肌、胸大肌、肩胛下肌",
       "對側：腿後肌群"
     ],
-    "relatedMuscles": [
-      "腿後肌與股四頭肌會依關節角度、負荷及動作方式改變脛骨剪力。"
-    ],
+    "bonesAndMotion": "股骨—脛骨。前移脛骨會對 ACL 加張力。以矢狀面的前移控制為主，也參與旋轉穩定。NKT 同步觀察冠狀面與旋轉代償。",
     "commonPairs": [
       "ACL 與 MCL。"
     ]
@@ -20,10 +18,7 @@
       "同側：腿後肌、豎脊肌、頸伸肌、肩外旋肌（尤其棘下肌）",
       "對側：股四頭肌"
     ],
-    "relatedMuscles": [
-      "股四頭肌能協助控制脛骨後移",
-      "腿後肌在某些角度會增加後向剪力"
-    ],
+    "bonesAndMotion": "股骨—脛骨。後移脛骨會對 PCL 加張力。以矢狀面的後移控制為主，尤其在屈膝受力時。",
     "commonPairs": [
       "PCL 與 LCL。"
     ]
@@ -34,9 +29,7 @@
     "testMuscles": [
       "同側：髖內收肌群、膕肌、半腱肌、半膜肌、縫匠肌、股薄肌"
     ],
-    "relatedMuscles": [
-      "鵝足由縫匠肌、股薄肌、半腱肌組成，位於近端脛骨內側。"
-    ]
+    "bonesAndMotion": "股骨—脛骨。NKT 看冠狀面及旋轉面。主要抵抗膝外翻，並協助控制旋轉。"
   },
   "LCL": {
     "name": "LCL 膝外側副韌帶",
@@ -44,9 +37,7 @@
     "testMuscles": [
       "同側：股四頭肌、股二頭肌"
     ],
-    "relatedMuscles": [
-      "股二頭肌肌腱也附於腓骨頭，位置接近 LCL。"
-    ]
+    "bonesAndMotion": "股骨—腓骨。NKT 看冠狀面及旋轉面。主要抵抗膝內翻，旋轉不穩亦涉及膝後外側複合體。"
   },
   "patellarTendon": {
     "name": "髕骨韌帶／髕腱（Patellar ligament）",
@@ -54,9 +45,7 @@
     "testMuscles": [
       "同側股四頭肌，尤其股直肌。"
     ],
-    "relatedMuscles": [
-      "股四頭肌透過股四頭肌腱與髕骨傳力至髕腱。"
-    ]
+    "bonesAndMotion": "髕骨—脛骨。NKT 觀察髖、膝、踝矢狀面。傳遞伸膝力量。"
   },
   "medialRetinaculum": {
     "name": "髕骨內側支持帶",
@@ -66,9 +55,7 @@
       "股薄肌",
       "縫匠肌"
     ],
-    "relatedMuscles": [
-      "股內側肌與髕骨內側伸膝裝置關係較直接。"
-    ]
+    "bonesAndMotion": "NKT 看冠狀面及旋轉面。觀察髕骨相對股骨滑車內外側平移及傾斜。MPFL 主要抵抗髕骨外移。"
   },
   "lateralRetinaculum": {
     "name": "髕骨外側支持帶",
@@ -77,10 +64,7 @@
       "股外側肌",
       "闊筋膜張肌（TFL）"
     ],
-    "relatedMuscles": [
-      "股外側肌與外側伸膝裝置相連",
-      "闊筋膜張肌經髂脛束間接相關"
-    ]
+    "bonesAndMotion": "髕骨相對股骨滑車的內外側滑移及傾斜。外側組織緊繃時可伴隨髕骨內滑減少。"
   },
   "anteriorTibFib": {
     "name": "近端前側脛腓韌帶",
@@ -88,7 +72,7 @@
     "testMuscles": [
       "同側：脛前肌、腓骨長肌、腓骨短肌、趾伸肌群"
     ],
-    "relatedMuscles": []
+    "bonesAndMotion": "脛骨外側髁—腓骨頭，協助限制近端脛腓關節的前後滑移及旋轉。"
   },
   "posteriorTibFib": {
     "name": "近端後側脛腓韌帶",
@@ -96,8 +80,6 @@
     "testMuscles": [
       "同側：股二頭肌、腓腸肌、脛後肌、趾屈肌群"
     ],
-    "relatedMuscles": [
-      "股二頭肌肌腱與腓骨頭有直接局部關聯。"
-    ]
+    "bonesAndMotion": "脛骨外側髁—腓骨頭，參與近端脛腓關節後側穩定。"
   }
 }

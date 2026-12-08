@@ -1,10 +1,11 @@
-import { anatomy, assessments, sources, modelNote, lengthNote, professional } from './data/lessons.js';
+import { anatomy, sources, modelNote, lengthNote, professional } from './data/lessons.js';
 import { arthrokinematics, ligaments, motion, scenarios, structures } from './data/kinematics.js';
 import { exerciseCues, goals, training } from './data/training.js';
 import { chainControls, chainDemos, chainStructures } from './data/lower-chain.js';
 import { kneeTopics, localControls } from './data/knee-soft-tissues.js';
 import { createViewer } from './viewer.js';
 import { mountKneeTree } from './knee-tree-view.js';
+import { classroomFields, classroomTopics } from './data/knee-tree.js';
 
 const el = id => document.getElementById(id);
 const escapeHtml = value => String(value).replace(/[&<>"']/g, char =>
@@ -13,14 +14,14 @@ const steps = {
   Anatomy: '解剖與附著點',
   Kinematics: '正常膝關節運動學',
   Dysfunction: '正常與異常動態',
-  NKT: 'NKT Assessment',
+  NKT: 'NKT 課堂檢測索引',
   Correction: '修正方針',
   Training: '訓練策略',
 };
 const stepOrder = Object.keys(steps);
 const collateral = topic => topic === 'MCL' || topic === 'LCL';
 const cruciate = id => id === 'ACL' || id === 'PCL';
-const trainingTopics = [...['ACL', 'PCL', 'MCL', 'LCL'], ...Object.keys(kneeTopics)];
+const trainingTopics = classroomTopics;
 const kneeGroups = {
   patellofemoral: { name: '髕股關節', note: '位移相對股骨。旋轉與平移使用無單位的教學刻度。', arrow: ' · 粉 髕骨平移' },
   tibiofibular: { name: '近端脛腓關節', note: '以脛骨為參照，局部滑移幅度經過教學放大。', arrow: ' · 綠 腓骨頭滑移' },
@@ -33,7 +34,7 @@ const state = {
   scenario: null, highlight: null, boneOpacity: 1, ligamentOpacity: Object.fromEntries(ligaments.map(id => [id, 1])),
   visible: { ...visibleByDefault },
   boneLabels: true, ligamentLabels: true, attachments: false, arrows: false, lengthColors: false,
-  role: 'compensator', goal: 'anterior', focus: 'ACL', levels: {}, expanded: new Set(),
+  goal: 'anterior', focus: 'ACL', levels: {}, expanded: new Set(),
 };
 const poseNames = { Normal: '正常', Dysfunction: '異常', Correction: '修正示意' };
 const originalIndex = location.pathname.includes('/anatomy-lab/')
@@ -266,20 +267,11 @@ const dysfunctionPanel = () => {
 };
 
 function nktPanel() {
-  const scenario = assessments[state.topic][state.role];
   const entry = indexData?.[state.topic];
-  return '<div class="inline-controls"><label for="nkt-role" class="form-label">NKT 功能假設</label><select id="nkt-role">' +
-    ['compensator', 'compensated'].map((role, i) => '<option value="' + role + '"' +
-      (state.role === role ? ' selected' : '') + '>' + state.topic + ' 為' + (i ? '被代償者' : '代償者') + '</option>').join('') +
-    '</select></div>' + describe([
-      ['檢測結果', scenario.result], ['功能假設', scenario.hypothesis], ['動態觀察', scenario.observation],
-      ['相關肌肉', scenario.muscles], ['修正方針', scenario.correction], ['訓練選項', scenario.training],
-    ]) +
-    '<button type="button" class="primary" id="use-assessment">依此缺失查看訓練</button>' +
-    '<details class="nkt-source"><summary>現有 NKT 索引條目</summary>' + (entry ? describe([
-      ['原索引位置', entry.location], ['課堂測試肌肉', entry.testMuscles.join('／')], ['課堂配對', entry.commonPairs?.join('／') ?? '原索引未列出固定配對'],
-    ]) : '<p>可在原索引查詢本條韌帶。</p>') + '<a href="' + escapeHtml(indexUrl(state.topic)) + '">開啟 RBTC 韌帶與關節囊檢測參考</a></details>' +
-    '<p class="note">NKT 結果屬課堂功能假設。韌帶的鬆弛、張力與結構損傷需由專業人員依病史與適當檢查判讀。</p>';
+  const reference = entry
+    ? '<h3>' + escapeHtml(entry.name) + '</h3>' + describe(classroomFields(entry))
+    : '<p>可在原索引查詢本條韌帶。</p>';
+  return reference + '<a href="' + escapeHtml(indexUrl(state.topic)) + '">在 nkt-refer 查詢</a>';
 }
 
 function correctionPanel() {
@@ -620,7 +612,6 @@ el('structure-list').oninput = event => {
 };
 el('lesson-content').onchange = event => {
   const { id, value } = event.target;
-  if (id === 'nkt-role') { state.role = value; renderLesson(); el(id).focus(); }
   if (id === 'goal' || id === 'training-focus') {
     if (id === 'goal') {
       state.goal = value;
@@ -641,11 +632,6 @@ el('lesson-content').onclick = event => {
     state.expanded.add(id);
     exercise.querySelectorAll('[data-level]').forEach(node => node.setAttribute('aria-pressed', String(node === button)));
     exercise.querySelector('.exercise-detail').innerHTML = exerciseDetail(id, level);
-  }
-  if (button.id === 'use-assessment') {
-    state.focus = state.topic;
-    state.goal = assessments[state.topic][state.role].focus;
-    chooseStep('Training');
   }
   if (button.id === 'view-correction') {
     prepareScenario(state.scenario);
@@ -677,44 +663,15 @@ function selectTreeAction(action) {
     if (selection !== treeSelection) return;
     if (!viewer) throw new Error('3D viewer unavailable');
 
-    if (action.type === 'structure') {
-      const { id } = action;
-      const topic = id === 'MPFL' ? 'medialRetinaculum' : id;
-      if (scenarios[topic]) {
-        if (!await changeModel('knee') || selection !== treeSelection) return;
-        chooseTopic(topic);
-      } else if (id in chainStructures) {
-        if (!await changeModel('chain')) throw new Error('Lower-limb model unavailable');
-        if (selection !== treeSelection) return;
-      }
-      state.highlight = id;
-      state.visible[id] = true;
-      renderControls();
-      return;
-    }
-
-    if (action.demo) {
-      if (!await changeModel('chain')) throw new Error('Lower-limb model unavailable');
-      if (selection !== treeSelection) return;
-      chooseTopic('normal');
-      chooseStep('Kinematics');
-      selectChainDemo(action.demo);
-      return;
-    }
-
-    await changeModel('knee');
-    if (selection !== treeSelection) return;
-    chooseTopic(action.topic ?? 'normal');
+    if (!await changeModel('knee') || selection !== treeSelection) return;
+    chooseTopic(action.topic);
+    if (action.type === 'structure') return;
     if (action.scenario) {
       prepareScenario(scenarios[action.topic].find(scenario => scenario.id === action.scenario));
-      for (const key of localSliderIds) {
-        if (action[key] !== undefined) state[key] = action[key];
-      }
       state.compare = true;
       chooseStep('Dysfunction');
       return;
     }
-    state.chain = action.chain ?? 'OKC';
     state.angle = action.angle;
     state.direction = action.direction;
     chooseStep('Kinematics');
@@ -744,6 +701,7 @@ fetch(new URL('./data/nkt-index.json', import.meta.url)).then(response => {
   return response.json();
 }).then(data => {
   indexData = data;
+  kneeTree.setIndex(data);
   if (state.step === 'NKT') renderLesson();
 }).catch(() => { /* The live reference remains linked. */ });
 const viewerReady = createViewer(el('stage'), [...el('stage').querySelectorAll('.pane')], () => state, updateReading, selectHighlight)
@@ -758,4 +716,4 @@ const viewerReady = createViewer(el('stage'), [...el('stage').querySelectorAll('
     el('viewer-status').textContent = '3D 模型無法載入。請使用支援 WebGL 2 的瀏覽器並重新整理。';
   });
 
-mountKneeTree(el('knee-tree'), selectTreeAction);
+const kneeTree = mountKneeTree(el('knee-tree'), selectTreeAction);

@@ -1,6 +1,6 @@
-import { kneeMovements, kneeStructures } from './data/knee-tree.js';
+import { classroomFields, kneeMovements, kneeStructures } from './data/knee-tree.js';
 
-const modes = { movement: kneeMovements, structure: kneeStructures };
+const modes = { structure: kneeStructures, movement: kneeMovements };
 const normalize = value => value.normalize('NFKC').toLocaleLowerCase('zh-TW');
 
 function element(tag, className = '', text = '') {
@@ -18,14 +18,15 @@ export function mountKneeTree(root, onSelect) {
   const tabs = [...root.querySelectorAll('[data-tree-mode]')];
   const panels = {};
   const selected = {};
-  let mode = 'movement';
+  let mode = 'structure';
+  let referenceIndex;
   let filtering = false;
   let searchOpenState = new Map();
   let selectionRun = 0;
 
   function renderBranch(item, path, leaves) {
     const row = element('li', 'branch-item');
-    const searchable = normalize([path.join(' '), item.name, item.english, item.id, item.tag].filter(Boolean).join(' '));
+    const searchable = normalize([path.join(' '), item.name, item.english, item.topic, item.tag].filter(Boolean).join(' '));
     if (item.children) {
       const drawer = element('details', 'tree-drawer');
       drawer.append(element('summary', 'tree-branch-name', item.name));
@@ -38,19 +39,17 @@ export function mountKneeTree(root, onSelect) {
     }
     const button = element('button', 'tree-leaf');
     button.type = 'button';
-    button.dataset.treeItem = item.id;
-    if (item.action) button.dataset.modeled = 'true';
+    button.dataset.treeItem = item.topic;
     button.setAttribute('aria-pressed', 'false');
     const text = element('span', 'tree-leaf-text');
     text.append(element('span', 'tree-leaf-name', item.name));
     if (item.english && item.english !== item.name) text.append(element('small', 'tree-leaf-alt', item.english));
     button.append(text);
     if (item.tag) button.append(element('span', 'tree-plane', item.tag));
-    if (!item.action) button.append(element('span', 'tree-pending', '待補'));
-    button.addEventListener('click', () => selectLeaf(leaves.get(item.id)));
+    button.addEventListener('click', () => selectLeaf(leaves.get(item.topic)));
     row.append(button);
     const leaf = { row, button, item, path, searchable };
-    leaves.set(item.id, leaf);
+    leaves.set(item.topic, leaf);
     return leaf;
   }
 
@@ -61,7 +60,7 @@ export function mountKneeTree(root, onSelect) {
     list.append(...roots.map(item => item.row));
     list.hidden = id !== mode;
     roots[0].drawer.open = true;
-    if (id === 'movement') roots[0].children[0].drawer.open = true;
+    for (const branch of roots[0].children) branch.drawer.open = true;
     results.append(list);
     panels[id] = { list, leaves, roots };
   }
@@ -70,18 +69,25 @@ export function mountKneeTree(root, onSelect) {
     detail.replaceChildren();
     if (!leaf) {
       detail.append(element('p', 'fine', mode === 'movement' ? '展開部位，點選動作即可載入對應的 3D 姿勢。' :
-        '選擇構造可查看解剖說明。已有 3D 圖層的構造也會在模型上高亮。'));
+        '選擇課堂條目可查看測試肌肉與配對，並在模型上高亮。'));
       return;
     }
     const { item, path } = leaf;
-    detail.append(element('p', 'tree-path', path.join(' › ')), element('h3', 'tree-detail-title', item.name));
-    if (!item.action) detail.append(element('p', 'tree-pending-detail', '尚未建模'));
-    detail.append(element('p', 'tree-detail-copy', item.description));
-    if (item.action) {
-      const link = element('a', 'tree-view-link', '查看 3D');
-      link.href = '#viewer';
-      detail.append(link);
+    const entry = referenceIndex?.[item.topic];
+    const title = mode === 'structure' ? (entry?.name ?? item.name) : item.name;
+    detail.append(element('p', 'tree-path', path.join(' › ')), element('h3', 'tree-detail-title', title));
+    const fields = classroomFields(entry);
+    if (fields.length) {
+      const list = element('dl', 'tree-reference');
+      for (const [label, value] of fields) {
+        list.append(element('dt', '', label), element('dd', '', value));
+      }
+      detail.append(list);
     }
+    if (item.description) detail.append(element('p', 'tree-detail-copy', '3D 觀察｜' + item.description));
+    const link = element('a', 'tree-view-link', '查看 3D');
+    link.href = '#viewer';
+    detail.append(link);
   }
 
   async function selectLeaf(leaf) {
@@ -91,17 +97,17 @@ export function mountKneeTree(root, onSelect) {
     leaf.button.setAttribute('aria-pressed', 'true');
     renderDetail(leaf);
     const run = ++selectionRun;
-    if (leaf.item.action) {
-      try { await onSelect(leaf.item.action); }
-      catch {
-        if (run === selectionRun) detail.append(element('p', 'tree-pending-detail', '3D 視圖載入失敗，可再點一次重試。'));
-      }
+    try { await onSelect(leaf.item.action); }
+    catch {
+      if (run === selectionRun) detail.append(element('p', 'tree-error', '3D 視圖載入失敗，可再點一次重試。'));
     }
   }
 
   function filterBranch(branch, words) {
     if (!branch.children) {
-      const visible = words.every(word => branch.searchable.includes(word));
+      const muscles = referenceIndex?.[branch.item.topic]?.testMuscles ?? [];
+      const haystack = branch.searchable + ' ' + normalize(muscles.join(' '));
+      const visible = words.every(word => haystack.includes(word));
       branch.row.hidden = !visible;
       return Number(visible);
     }
@@ -124,9 +130,8 @@ export function mountKneeTree(root, onSelect) {
       panel.count = panel.roots.reduce((total, branch) => total + filterBranch(branch, words), 0);
     }
     const current = panels[mode];
-    const modeledCount = [...current.leaves.values()].filter(leaf => leaf.item.action).length;
     message.textContent = filtering ? (current.count ? current.count + ' 項符合' : '沒有符合的項目') :
-      (mode === 'movement' ? modeledCount + ' 個可操作動作' : modeledCount + ' 個 3D 圖層');
+      current.leaves.size + (mode === 'movement' ? ' 個 3D 觀察' : ' 個課堂條目');
     const empty = current.count === 0;
     results.classList.toggle('tree-empty', empty);
   }
@@ -136,7 +141,7 @@ export function mountKneeTree(root, onSelect) {
     selectionRun++;
     for (const [id, other] of Object.entries(panels)) other.list.hidden = id !== next;
     for (const button of tabs) button.setAttribute('aria-pressed', String(button.dataset.treeMode === next));
-    search.placeholder = next === 'movement' ? '搜尋屈曲、外翻、腓骨…' : '搜尋 ACL、髕骨、關節囊…';
+    search.placeholder = next === 'movement' ? '搜尋屈曲、外翻、腓骨…' : '搜尋韌帶或課堂測試肌肉…';
     applyFilter();
     renderDetail(selected[mode]);
   }
@@ -152,5 +157,12 @@ export function mountKneeTree(root, onSelect) {
   }
 
   root.open = matchMedia('(min-width: 1130px)').matches;
-  changeMode('movement');
+  changeMode('structure');
+  return {
+    setIndex(data) {
+      referenceIndex = data;
+      applyFilter();
+      renderDetail(selected[mode]);
+    },
+  };
 }
