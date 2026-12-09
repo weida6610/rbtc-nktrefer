@@ -9,6 +9,7 @@ export const chainStructures = {
 export const chainLandmarks = {
   ankle: [0.025, -3.925, 0.035],
   hip: [0.045, 4.180, 0.025],
+  pelvisMidline: 0.74,
   ground: -4.64,
 };
 
@@ -38,6 +39,21 @@ export const chainDemos = {
   },
 };
 
+export const bilateralDemos = {
+  reference: {
+    title: '雙腳屈膝承重',
+    description: '雙足原地支撐，左右髖接在同一骨盆。先觀察參照姿勢，再選擇一側加入偏差。',
+  },
+  lowDorsi: {
+    title: '單側踝背屈較少',
+    description: '限制指定側的小腿前傾，觀察共用骨盆的前後位置，以及對側膝與踝為維持支撐所作的調整。',
+  },
+  inward: {
+    title: '單側膝內移',
+    description: '讓指定側的膝往內移，從正面觀察骨盆的側移與側傾，以及對側下肢如何維持兩足支撐。',
+  },
+};
+
 export const chainSources = [
   ['Brockett、Chapman · 踝關節生物力學', 'https://doi.org/10.1016/j.mporth.2016.04.015'],
   ['Lima 等 · 踝背屈與動態膝外翻系統性回顧', 'https://pubmed.ncbi.nlm.nih.gov/28974358/'],
@@ -49,5 +65,7 @@ export function chainPose(state, mode) {
   const ankleBaseline = 31 * Math.sin(Math.min(state.angle, 105) / 105 * Math.PI / 2);
   const extras = Object.fromEntries(Object.entries(chainControls).map(([key, { scale }]) =>
     [key, (state[key] ?? 0) * scale * weight]));
-  return { ...extras, ankleDorsi: Math.max(-8, Math.min(47, ankleBaseline + extras.ankleDorsi)) };
+  const limitDorsi = state.bilateral && state.useChainDemo && state.chainDemo === 'lowDorsi' && extras.ankleDorsi < 0;
+  const ankleDorsi = limitDorsi ? Math.min(ankleBaseline, 27 + extras.ankleDorsi) : ankleBaseline + extras.ankleDorsi;
+  return { ...extras, ankleDorsi: Math.max(-8, Math.min(47, ankleDorsi)) };
 }

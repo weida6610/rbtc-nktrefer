@@ -182,11 +182,10 @@ summary { cursor: pointer; }
   .lab-grid { grid-template-columns: 1fr; gap: 14px; }
   .lesson { grid-row: 4; }
   .reading { grid-row: 3; }
-  .stage[data-compare=true]:not([data-bilateral=true]) .panes { grid-template-columns: 1fr; }
+  .stage[data-compare=true] .panes { grid-template-columns: 1fr; }
   .stage[data-compare=true] .pane { height: 268px; }
   .pane + .pane { border-left: 0; border-top: 1px solid #7fa0a85c; }
-  .viewer.expanded .stage[data-compare=true]:not([data-bilateral=true]) .panes,
-  .viewer:fullscreen .stage[data-compare=true]:not([data-bilateral=true]) .panes { grid-template-rows: repeat(2, minmax(0, 1fr)); }
+  .viewer.expanded .stage[data-compare=true] .panes, .viewer:fullscreen .stage[data-compare=true] .panes { grid-template-rows: repeat(2, minmax(0, 1fr)); }
   .viewer.expanded .stage[data-compare=true] .pane, .viewer:fullscreen .stage[data-compare=true] .pane { height: 100%; }
 }
 @media (max-width: 420px) {
@@ -208,8 +207,6 @@ summary { cursor: pointer; }
 #bilateral[aria-pressed=true] { background: var(--teal); border-color: var(--teal); color: #fff; }
 #model-note { margin-inline-start: auto; }
 .stage[data-model=chain] .pane-title { color: #f2dfa7; }
-.stage[data-bilateral=true] .pane + .pane { border-top: 0; border-left: 1px solid #7fa0a85c; }
-.stage[data-bilateral=true] .pane[data-mode=Dysfunction] .pane-title { color: #ffd6a1; border-color: #ab805c; }
 .anatomy-label[data-structure=MCL] { color: #ffc1a0; border-color: #b77a5e; }
 .anatomy-label[data-structure=LCL] { color: #b5d8ff; border-color: #6597c8; }
 #guide-legend b:nth-child(4) { color: #a44b2c; }
@@ -225,8 +222,6 @@ summary { cursor: pointer; }
 @media (max-width: 420px) {
   .model-bar { padding-inline: 9px; }
   .model-bar .seg button { padding-inline: 8px; }
-  .stage[data-bilateral=true] .pane-title { left: 8px; top: 8px; padding-inline: 6px; }
-  .stage[data-bilateral=true] .anatomy-label { padding: 2px 4px; font-size: 11px; }
   .topics button { padding-inline: 8px; }
 }
 

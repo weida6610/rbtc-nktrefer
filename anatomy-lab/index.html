@@ -86,7 +86,7 @@
             <button type="button" data-model="knee" aria-pressed="true">膝部近景</button>
             <button type="button" data-model="chain" aria-pressed="false" disabled>下肢連動</button>
           </div>
-          <button type="button" class="text-button" id="bilateral" aria-pressed="false" aria-controls="stage" disabled>雙腳比較</button>
+          <button type="button" class="text-button" id="bilateral" aria-pressed="false" aria-controls="stage" disabled>雙腳承重</button>
           <span id="model-note" class="fine">右膝 · 三個關節區域</span>
         </div>
         <div class="stage" id="stage">
@@ -123,7 +123,7 @@
             <label for="chain-demo">承重示範</label>
             <select id="chain-demo"></select>
             <p class="fine" id="chain-description"></p>
-            <p class="fine">膝內移描述整體位置。膝外翻使用股骨與脛骨的相對角度。各段可獨立調整。</p>
+            <p class="fine" id="chain-model-note">膝內移描述整體位置。膝外翻使用股骨與脛骨的相對角度。各段可獨立調整。</p>
             <details>
               <summary>微調足踝、脛骨與骨盆</summary>
               <div id="chain-sliders"></div>
@@ -144,7 +144,7 @@
             </div>
           </fieldset>
           <div class="slider">
-            <label for="angle">膝屈曲 <output id="angle-readout">22°</output></label>
+            <label for="angle"><span id="angle-label">膝屈曲</span> <output id="angle-readout">22°</output></label>
             <input id="angle" type="range" min="0" max="105" step="1" value="22">
             <div class="range-axis"><span>伸直 0°</span><span>105°</span></div>
           </div>
