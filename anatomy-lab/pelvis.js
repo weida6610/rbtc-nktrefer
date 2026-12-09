@@ -5,7 +5,8 @@ import { createPelvisViewer } from './pelvis-viewer.js';
 const el = id => document.getElementById(id);
 const entries = new Map();
 let viewer;
-let selected = 'inguinal';
+const requestedTopic = new URLSearchParams(location.search).get('topic');
+let selected = Object.hasOwn(pelvisMotions, requestedTopic) ? requestedTopic : 'inguinal';
 let side = 'right';
 let view = 'anterior';
 let demo = pelvisMotions[selected][0];
@@ -103,6 +104,10 @@ function selectTopic(id) {
   selected = id;
   const posterior = entry.region === 'posterior-hip';
   el('pelvis-heading').textContent = entry.name;
+  const link = el('pelvis-stance-link');
+  const hip = id === 'iliofemoral' || id === 'pubofemoral';
+  link.href = './?task=squat' + (hip ? '&hip=' + id : '') + '#viewer';
+  link.textContent = hip ? '在雙腳動作中觀察此韌帶 ↗' : '在雙腳動作中看全下肢 ↗';
   el('pelvis-opacity').value = posterior ? 62 : 86;
   for (const button of el('pelvis-topics').querySelectorAll('button')) {
     button.setAttribute('aria-pressed', String(button.dataset.topic === id));

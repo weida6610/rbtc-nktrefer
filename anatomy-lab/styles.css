@@ -209,6 +209,7 @@ summary { cursor: pointer; }
 #side-switch button { min-width: 50px; }
 #bilateral { min-height: 36px; white-space: nowrap; }
 #bilateral[aria-pressed=true] { background: var(--teal); border-color: var(--teal); color: #fff; }
+.stance-task-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 16px 10px; }
 #model-note { margin-inline-start: auto; }
 .stage[data-model=chain] .pane-title { color: #f2dfa7; }
 .anatomy-label[data-structure=MCL] { color: #ffc1a0; border-color: #b77a5e; }
@@ -224,7 +225,7 @@ summary { cursor: pointer; }
   .topics { max-width: 100%; flex-wrap: wrap; }
 }
 @media (max-width: 420px) {
-  .model-bar { padding-inline: 9px; }
+  .model-bar, .stance-task-bar { padding-inline: 9px; }
   .model-bar .seg button { padding-inline: 8px; }
   .topics button { padding-inline: 8px; }
 }

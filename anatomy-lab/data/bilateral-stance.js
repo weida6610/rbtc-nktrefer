@@ -43,6 +43,7 @@ export function fitSharedPelvis(leftDrives, driverHip, desiredRotation, supportR
   const position = worldDriverHip.clone().sub(driverSocket.clone().applyQuaternion(rotation));
   const supportHip = supportSocket.clone().applyQuaternion(rotation).add(position);
   const acrossPelvis = leftHip.clone().sub(hipCenter).applyQuaternion(rotation).normalize();
+  const forward = new Vector3(0, 0, 1).applyQuaternion(rotation);
   const displacement = pelvisCenter.clone().applyQuaternion(rotation).add(position).sub(pelvisCenter);
   return {
     position,
@@ -52,6 +53,7 @@ export function fitSharedPelvis(leftDrives, driverHip, desiredRotation, supportR
     posteriorShift: -100 * displacement.z / stanceWidth,
     drop: MathUtils.radToDeg(-Math.asin(MathUtils.clamp(acrossPelvis.y, -1, 1))),
     turn: MathUtils.radToDeg(Math.atan2(-acrossPelvis.z, acrossPelvis.x)),
+    pitch: MathUtils.radToDeg(Math.atan2(-forward.y, Math.hypot(forward.x, forward.z))),
   };
 }
 

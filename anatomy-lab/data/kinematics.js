@@ -1,5 +1,6 @@
 import { kneeTissues, softTissueScenarios } from './knee-soft-tissues.js';
 import { restraintOffset, restraintScenarios } from './ligament-restraints.js';
+import { stanceDeviationWeight } from './stance-tasks.js';
 
 // Scene axes: +X medial, +Y superior, +Z anterior on the right knee.
 // Offsets use scene units. Sliders display normalized teaching controls.
@@ -103,7 +104,7 @@ const envelope = {
 
 export function pose(state, mode) {
   const { angle, ap = 0, rotation = 0, coronal = 0, scenario, hyper } = state;
-  const phase = state.useChainDemo ? 1 : (envelope[scenario?.profile]?.(angle) ?? 1);
+  const phase = state.useChainDemo ? stanceDeviationWeight(state) : (envelope[scenario?.profile]?.(angle) ?? 1);
   const correction = mode === 'Correction' ? 0.25 : 1;
   const weight = mode === 'Normal' ? 0 : correction;
   const restraint = state.activeRestraint;

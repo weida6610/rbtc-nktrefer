@@ -1,3 +1,6 @@
+import { stanceDepth, stanceDeviationWeight, stanceTask } from './stance-tasks.js';
+import { restraintOffset } from './ligament-restraints.js';
+
 export const chainStructures = {
   pelvis: { name: '骨盆', anchor: [0.74, 5.29, 0.46], color: 0xdfd0ae },
   talus: { name: '距骨', anchor: [0.04, -4.02, 0.17], color: 0xb7d8d4 },
@@ -41,16 +44,29 @@ export const chainDemos = {
 
 export const bilateralDemos = {
   reference: {
-    title: '雙腳屈膝承重',
+    ...chainDemos.reference,
+    title: '正常參照',
     description: '雙足原地支撐，左右髖接在同一骨盆。先觀察參照姿勢，再選擇一側加入偏差。',
   },
   lowDorsi: {
+    ...chainDemos.lowDorsi,
     title: '單側踝背屈較少',
-    description: '限制指定側的小腿前傾，觀察共用骨盆的前後位置，以及對側膝與踝為維持支撐所作的調整。',
+    description: '達到指定側的踝背屈上限時，小腿前傾才會改變。觀察骨盆前後位置以及對側膝踝的調整。',
   },
   inward: {
+    ...chainDemos.inward,
     title: '單側膝內移',
     description: '讓指定側的膝往內移，從正面觀察骨盆的側移與側傾，以及對側下肢如何維持兩足支撐。',
+  },
+  iliofemoral: {
+    title: '髂股韌帶 · 髖伸展', angle: 12,
+    hip: { name: '髂股韌帶', axis: 'extension', amount: 9 },
+    description: '接近站直時加入指定側的髖伸展挑戰，觀察兩足固定下的骨盆與膝踝變化。',
+  },
+  pubofemoral: {
+    title: '恥股韌帶 · 髖外展', angle: 40,
+    hip: { name: '恥股韌帶', axis: 'abduction', amount: 7 },
+    description: '下降時加入指定側的髖外展挑戰。從前側比較骨盆側移與兩側膝踝的變化。',
   },
 };
 
@@ -58,14 +74,39 @@ export const chainSources = [
   ['Brockett、Chapman · 踝關節生物力學', 'https://doi.org/10.1016/j.mporth.2016.04.015'],
   ['Lima 等 · 踝背屈與動態膝外翻系統性回顧', 'https://pubmed.ncbi.nlm.nih.gov/28974358/'],
   ['單腳深蹲的骨盆與下肢運動學研究', 'https://pubmed.ncbi.nlm.nih.gov/37718776/'],
+  ['單側踝背屈限制與雙腳深蹲的研究', 'https://pubmed.ncbi.nlm.nih.gov/31425458/'],
+  ['深蹲與硬舉的髖膝生物力學比較', 'https://pubmed.ncbi.nlm.nih.gov/30335723/'],
+  ['傳統硬舉與羅馬尼亞硬舉的動作研究', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC6323186/'],
+  ['髖關節囊韌帶的活動限制研究', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4491667/'],
 ];
+
+export function hipRestraintCase(state) {
+  return state.bilateral && state.useChainDemo ? bilateralDemos[state.chainDemo]?.hip : undefined;
+}
 
 export function chainPose(state, mode) {
   const weight = mode === 'Normal' ? 0 : mode === 'Correction' ? 0.25 : 1;
-  const ankleBaseline = 31 * Math.sin(Math.min(state.angle, 105) / 105 * Math.PI / 2);
+  const task = stanceTask(state);
+  const functional = task?.maxFlexion;
+  const depth = functional ? stanceDepth(state, task) : Math.min(state.angle, 105) / 105;
+  const ankleBaseline = (task?.ankleAtBottom ?? 31) * Math.sin(depth * Math.PI / 2);
+  const phase = stanceDeviationWeight(state);
   const extras = Object.fromEntries(Object.entries(chainControls).map(([key, { scale }]) =>
-    [key, (state[key] ?? 0) * scale * weight]));
+    [key, (state[key] ?? 0) * scale * weight * (key === 'ankleDorsi' ? 1 : phase)]));
   const limitDorsi = state.bilateral && state.useChainDemo && state.chainDemo === 'lowDorsi' && extras.ankleDorsi < 0;
   const ankleDorsi = limitDorsi ? Math.min(ankleBaseline, 27 + extras.ankleDorsi) : ankleBaseline + extras.ankleDorsi;
-  return { ...extras, ankleDorsi: Math.max(-8, Math.min(47, ankleDorsi)) };
+  const hip = hipRestraintCase(state);
+  let hipResponse = 0;
+  if (hip) {
+    const range = hip.axis === 'extension' ? Math.max(0, 1 - depth / 0.5) : Math.min(1, depth / 0.6);
+    const positionWeight = range ** 2 * (3 - 2 * range);
+    hipResponse = restraintOffset({ ...hip, response: state.hipRestraint === 'high' ? 0.16 : 1 }, mode) * positionWeight;
+  }
+  return {
+    ...extras,
+    pelvisPitch: functional ? task.pelvisAtBottom * depth : 0,
+    ankleDorsi: Math.max(-8, Math.min(47, ankleDorsi)),
+    ...(limitDorsi && { ankleDorsiCap: 27 + extras.ankleDorsi }),
+    ...(hip && { hipAxis: hip.axis, hipResponse }),
+  };
 }

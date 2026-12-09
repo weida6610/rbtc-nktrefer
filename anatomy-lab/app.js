@@ -1,7 +1,8 @@
 import { anatomy, sources, modelNote, lengthNote, professional } from './data/lessons.js';
 import { arthrokinematics, ligaments, motion, scenarios, structures } from './data/kinematics.js';
 import { exerciseCues, goals, training } from './data/training.js';
-import { bilateralDemos, chainControls, chainDemos, chainStructures } from './data/lower-chain.js';
+import { bilateralDemos, chainControls, chainDemos, chainStructures, hipRestraintCase } from './data/lower-chain.js';
+import { stanceTask, stanceTasks } from './data/stance-tasks.js';
 import { kneeTopics, localControls } from './data/knee-soft-tissues.js';
 import { createViewer } from './viewer.js';
 import { mountKneeTree } from './knee-tree-view.js';
@@ -30,7 +31,7 @@ const visibleByDefault = Object.fromEntries(Object.keys({ ...structures, ...chai
 const state = {
   step: 'Anatomy', topic: 'normal', mode: 'Normal', chain: 'OKC', direction: 'flexion',
   bilateral: false, compare: false, angle: motion.startAngle, ap: 0, rotation: 0, coronal: 0, playing: false, hyper: false,
-  side: 'right', model: 'knee', kneeView: 'oblique', chainDemo: 'reference', useChainDemo: false,
+  side: 'right', model: 'knee', kneeView: 'oblique', stanceTask: 'free', chainDemo: 'reference', useChainDemo: false, hipRestraint: 'low',
   scenario: null, activeRestraint: null, highlight: null, boneOpacity: 1, ligamentOpacity: Object.fromEntries(ligaments.map(id => [id, 1])),
   visible: { ...visibleByDefault },
   boneLabels: true, ligamentLabels: true, attachments: false, arrows: false, lengthColors: false,
@@ -48,6 +49,9 @@ let previousChain = 'OKC';
 const chainSliderIds = Object.keys(chainControls);
 const localSliderIds = Object.keys(localControls);
 const offsetSliders = [...chainSliderIds, ...localSliderIds];
+const flexionLimit = () => stanceTask(state)?.maxFlexion ?? motion.flexionLimit;
+const availableDemos = () => state.bilateral ? bilateralDemos : chainDemos;
+const hipRestraintLabel = () => state.hipRestraint === 'low' ? '限制不足' : '限制過度';
 
 
 function indexUrl(topic) {
@@ -87,8 +91,8 @@ function updateSliders() {
     el(key).value = value;
     el(key + '-readout').value = signed(value);
   }
-  const percent = 100 * state.angle / motion.flexionLimit;
-  const progress = state.direction === 'flexion' ? percent : 100 - percent;
+  const percent = 100 * state.angle / flexionLimit();
+  const progress = stanceTask(state)?.maxFlexion || state.direction === 'flexion' ? percent : 100 - percent;
   el('progress').value = progress;
   el('progress-readout').value = Math.round(progress) + '%';
   el('progress').setAttribute('aria-valuetext', Math.round(progress) + '%，膝屈曲 ' + Math.round(state.angle) + '°');
@@ -110,39 +114,72 @@ function renderControls() {
   selectPressed('modes', 'mode', state.mode);
   selectPressed('side-switch', 'side', state.side);
   selectPressed('model-view', 'model', state.model);
+  const task = stanceTask(state);
+  const functional = Boolean(task?.maxFlexion);
+  const hip = hipRestraintCase(state);
+  el('knee-workflow').hidden = Boolean(hip);
+  el('stance-task-panel').hidden = !state.bilateral;
+  el('hip-restraints').hidden = !hip;
+  selectPressed('hip-restraints', 'restraint', state.mode === 'Dysfunction' ? state.hipRestraint : '');
+  const modes = el('modes');
+  const modeLocation = el(state.bilateral ? 'stance-task-panel' : 'mode-settings');
+  if (modes.parentElement !== modeLocation) modeLocation.append(modes);
+  selectPressed('stance-tasks', 'task', state.stanceTask);
+  el('stance-task-note').hidden = !functional;
+  el('stance-task-note').textContent = task?.description ?? '';
+  const limit = flexionLimit();
+  state.angle = Math.min(state.angle, limit);
+  el('angle').max = limit;
+  el('angle-limit').textContent = limit + '°';
+  el('progress-label').textContent = functional ? '動作深度' : '動作進度';
+  el('directions').querySelector('[data-direction=flexion]').textContent = functional ? '下降' : '屈曲 Flexion';
+  el('directions').querySelector('[data-direction=extension]').textContent = functional ? '起身' : '伸展 Extension';
   const linked = state.model === 'chain';
   const region = linked ? '下肢' : '膝';
   const isLeft = state.side === 'left';
   const side = isLeft ? '左' : '右';
-  if (state.topic === 'normal') el('lesson-title').textContent = (state.bilateral ? '雙側' : side) + anatomy.normal.title;
+  const lesson = anatomy[state.topic];
+  el('lesson-title').textContent = hip ? hip.name + ' · 雙腳動作' :
+    state.topic === 'normal' ? (state.bilateral ? '雙側' : side) + lesson.title : lesson.title;
+  el('lesson-summary').textContent = hip ?
+    '選擇一側與韌帶限制狀態，在共用骨盆、雙足固定下比較全下肢的動作。' : lesson.summary;
   const viewSide = state.bilateral ? '雙側' : side + (linked ? '側' : '');
   el('viewer').setAttribute('aria-label', viewSide + region + ' 3D 檢視器');
   el('model-side-label').textContent = state.bilateral ? '共用骨盆 · 左腿鏡像' : isLeft ? '左側 · 鏡像' : '右側';
   el('side-switch').setAttribute('aria-label', state.bilateral ? '指定異常側' : '選擇左右腳');
   el('bilateral').setAttribute('aria-pressed', String(state.bilateral));
-  const modeName = state.mode === 'Dysfunction' && state.activeRestraint ? state.activeRestraint.label : poseNames[state.mode];
-  const stanceNote = state.mode === 'Normal' && !state.activeRestraint ? '雙側參照' :
+  const restraint = state.activeRestraint?.label ?? (hip ? hipRestraintLabel() : '');
+  const modeName = state.mode === 'Dysfunction' && restraint ? restraint : poseNames[state.mode];
+  const stanceNote = hip ? side + '髖 · ' + hip.name + ' · ' + modeName :
+    state.mode === 'Normal' && !state.activeRestraint ? '雙側參照' :
     side + '腳 · ' + modeName + '，對側連動';
   el('model-note').textContent = state.bilateral ? stanceNote :
     side + (linked ? '足固定 · CKC' : '膝 · 三個關節區域');
-  el('angle-label').textContent = state.bilateral ? '指定側膝屈曲' : '膝屈曲';
+  el('angle-label').textContent = hip ? '動作參照膝屈曲' : state.bilateral ? '指定側膝屈曲' : '膝屈曲';
   el('views').querySelector('[data-view=medial]').textContent = state.bilateral ? '左側' : '內側';
   el('views').querySelector('[data-view=lateral]').textContent = state.bilateral ? '右側' : '外側';
   el('chain-panel').hidden = !linked;
   el('chains').querySelector('[data-chain=OKC]').disabled = linked;
   el('stage').dataset.model = state.model;
-  const demos = state.bilateral ? bilateralDemos : chainDemos;
-  for (const option of el('chain-demo').options) option.textContent = demos[option.value].title;
-  el('chain-demo').value = state.chainDemo;
-  el('chain-description').textContent = demos[state.chainDemo].description;
+  const demos = availableDemos();
+  const picker = el('chain-demo');
+  const layout = state.bilateral ? 'bilateral' : 'single';
+  if (picker.dataset.layout !== layout) {
+    picker.replaceChildren(...Object.entries(demos).map(([id, demo]) => new Option(demo.title, id)));
+    picker.dataset.layout = layout;
+  }
+  picker.value = state.chainDemo;
+  el('chain-demo-label').textContent = state.bilateral ? '連動情境' : '承重示範';
+  el('chain-description').textContent = state.activeRestraint && state.bilateral ?
+    '目前套用「' + state.activeRestraint.label + ' · ' + state.activeRestraint.direction + '」。' : demos[state.chainDemo].description;
   el('chain-model-note').textContent = state.bilateral ?
     '對側屈曲由固定踝點與共用骨盆的位置解算。位移百分比以兩踝站距為基準。' :
     '膝內移描述整體位置。膝外翻使用股骨與脛骨的相對角度。各段可獨立調整。';
   el('compare-settings').hidden = !state.scenario && !linked;
   el('scenario').hidden = el('scenario-label').hidden = !state.scenario;
   el('restraint-note').hidden = !state.activeRestraint;
-  for (const id of ['ap', 'coronal', 'patellaShift', 'fibulaGlide']) {
-    el(id).disabled = state.activeRestraint?.axis === id;
+  for (const id of ['ap', 'rotation', 'coronal', ...offsetSliders]) {
+    el(id).disabled = Boolean(hip) || state.activeRestraint?.axis === id;
   }
   const groupId = kneeTopics[state.topic]?.group;
   const group = kneeGroups[groupId];
@@ -201,9 +238,6 @@ function updateTopic(topic) {
   treeSelection++;
   state.topic = topic;
   kneeTree.setTopic(topic);
-  const lesson = anatomy[topic];
-  el('lesson-title').textContent = lesson.title;
-  el('lesson-summary').textContent = lesson.summary;
   document.querySelectorAll('[data-index-link]').forEach(anchor => { anchor.href = indexUrl(topic); });
   const ligament = topic !== 'normal';
   state.scenario = ligament ? scenarios[topic][0] : null;
@@ -246,7 +280,7 @@ function setLocalOffsets(scenario = {}) {
 }
 
 function prepareScenario(scenario) {
-  const keepTiming = state.activeRestraint && scenario.restraint;
+  const keepTiming = stanceTask(state)?.maxFlexion || state.activeRestraint && scenario.restraint;
   state.scenario = scenario;
   state.activeRestraint = scenario.restraint ?? null;
   setLocalOffsets(scenario);
@@ -309,7 +343,7 @@ const kinematicsPanel = () => '<div id="kinematics-live"></div><p>屈曲時髕�
   '脛骨前傾、膝蓋超過腳尖與股骨後移，應分別觀察整段肢體姿勢及關節內相對位移。</p><p class="note">' + modelNote + '</p>';
 
 const dysfunctionPanel = () => {
-  const demos = state.bilateral ? bilateralDemos : chainDemos;
+  const demos = availableDemos();
   const scenario = state.model === 'chain' && state.useChainDemo ? demos[state.chainDemo] : state.scenario;
   const model = state.bilateral ?
     '兩足原地支撐，指定側套用情境。對側膝踝隨共用骨盆調整。' :
@@ -370,6 +404,17 @@ function trainingPanel() {
 }
 
 function renderLesson() {
+  const hip = hipRestraintCase(state);
+  if (hip) {
+    el('panel-kind').textContent = 'HIP LIGAMENT';
+    el('panel-title').textContent = hip.name;
+    el('next-step').hidden = true;
+    el('lesson-content').className = 'prose';
+    el('lesson-content').innerHTML = '<p>' + bilateralDemos[state.chainDemo].description + '</p>' +
+      '<p class="note">在同一動作深度切換 Normal、限制不足及限制過度。角度與位移為雙足固定下的幾何示意。</p>' +
+      '<a href="./pelvis.html?topic=' + state.chainDemo + '">查看 nkt-refer 條目與附著點 ↗</a>';
+    return;
+  }
   el('panel-kind').textContent = state.step.toUpperCase();
   el('panel-title').textContent = steps[state.step];
   const next = stepOrder[stepOrder.indexOf(state.step) + 1];
@@ -387,8 +432,12 @@ function renderLesson() {
 function renderMotionNote() {
   const live = el('kinematics-live');
   if (!live) return;
+  const task = stanceTask(state);
   const motion = arthrokinematics(state.chain, state.direction, state.angle);
-  const html = describe([
+  const html = describe(state.bilateral ? [
+    ['雙腳承重', '兩足原地支撐，股骨、脛骨與共用骨盆一起改變姿勢。'],
+    ['動作觀察', task?.description ?? '往下屈膝時觀察髖、膝與踝的相對位置。'],
+  ] : [
     ['整體運動', motion.moving + '為主要移動骨骼，' + motion.fixed + '為參照。'],
     ['關節面 Roll', motion.moving + motion.roll + '滾。'],
     ['關節面 Glide', motion.moving + motion.glide + '滑。'],
@@ -400,13 +449,15 @@ function renderMotionNote() {
 
 function updateReading(frames, lengths, reference, pelvis) {
   const info = arthrokinematics(state.chain, state.direction, state.angle);
-  const format = value => ((Object.is(value, -0) ? 0 : value).toFixed(1)) + '°';
+  const hip = hipRestraintCase(state);
+  const format = value => (Math.abs(value) < 0.05 ? 0 : value).toFixed(1) + '°';
   const shown = ligaments.filter(id => state.visible[id]);
   const shortName = id => structures[id].caption ?? id;
   const frameName = frame => {
-    const poseName = frame.mode === 'Dysfunction' && state.activeRestraint ? state.activeRestraint.label : poseNames[frame.mode];
+    const restraint = state.activeRestraint?.label ?? (hip ? hipRestraintLabel() : '');
+    const poseName = frame.mode === 'Dysfunction' && restraint ? restraint : poseNames[frame.mode];
     if (!pelvis) return poseName;
-    const linkedResponse = frame.side !== state.side && (state.activeRestraint || state.mode !== 'Normal');
+    const linkedResponse = frame.side !== state.side && (hip || state.activeRestraint || state.mode !== 'Normal');
     const label = linkedResponse ? '連動' : poseName;
     return (frame.side === 'left' ? '左腳 · ' : '右腳 · ') + label;
   };
@@ -429,6 +480,7 @@ function updateReading(frames, lengths, reference, pelvis) {
   ];
   if (pelvis) details.unshift(['左右順序', pair(frameName)]);
   if (state.activeRestraint) details.push(['觀察方向', state.activeRestraint.direction]);
+  if (hip) details.push(['指定髖觀察方向', hip.name + ' · ' + (hip.axis === 'extension' ? '髖伸展' : '髖外展')]);
   const group = kneeTopics[state.topic]?.group;
   if (group === 'patellofemoral') details.push(
     ['髕骨平移', pair(frame => shift(frame.patellaShift, motion.patellaShiftScale, '外移', '內移'))],
@@ -449,15 +501,23 @@ function updateReading(frames, lengths, reference, pelvis) {
       ['小腿側傾', pair(frame => direction(frame.linked.shankLean, '朝內', '朝外'))],
       ['脛骨／足部', pair(frame => direction(frame.linked.shankTurn, '內轉', '外轉'))],
       ['股骨／骨盆', pair(frame => direction(frame.linked.thighTurn, '內旋', '外旋'))],
-      ['大腿前後傾', pair(frame => direction(frame.linked.thighFlexion, '前傾', '後傾'))],
-      ['大腿內外傾', pair(frame => direction(frame.linked.thighAdduction, '內傾', '外傾'))],
+      [pelvis ? '髖屈伸' : '大腿前後傾', pair(frame =>
+        direction(frame.linked.thighFlexion, pelvis ? '屈曲' : '前傾', pelvis ? '伸展' : '後傾'))],
+      [pelvis ? '髖內收／外展' : '大腿內外傾', pair(frame =>
+        direction(frame.linked.thighAdduction, pelvis ? '內收' : '內傾', pelvis ? '外展' : '外傾'))],
     );
     if (pelvis) {
       const shiftText = (value, positive, negative) => Math.abs(value) < 0.05 ? '中立' :
         (value > 0 ? positive : negative) + ' ' + Math.abs(value).toFixed(1) + '% 站距';
+      const driver = frames.find(frame => frame.side === state.side).linked;
+      if (driver.ankleDorsiCap !== undefined) details.push(
+        ['指定側踝背屈上限', format(driver.ankleDorsiCap) +
+          (driver.ankleDorsi < driver.ankleDorsiCap - 0.05 ? ' · 尚未達上限' : ' · 已達上限')],
+      );
       details.push(
         ['骨盆側移', shiftText(pelvis.lateralShift, '向左', '向右')],
         ['骨盆前後移', shiftText(pelvis.posteriorShift, '向後', '向前')],
+        ['骨盆前後傾', direction(pelvis.pitch, '前傾', '後傾')],
         ['骨盆側傾', direction(pelvis.drop, '左側下降', '右側下降')],
         ['骨盆水平轉向', direction(pelvis.turn, '朝左', '朝右')],
       );
@@ -499,12 +559,22 @@ function advance(time) {
     return;
   }
   if (!lastTime) { lastTime = time; return; }
+  const limit = flexionLimit();
+  const functional = Boolean(stanceTask(state)?.maxFlexion);
   const sign = state.direction === 'flexion' ? 1 : -1;
-  const next = state.angle + sign * Math.min(0.08, (time - lastTime) / 1000) * 29 * Number(el('speed').value);
+  const rate = functional ? limit / 3.6 : 29;
+  const next = state.angle + sign * Math.min(0.08, (time - lastTime) / 1000) * rate * Number(el('speed').value);
   lastTime = time;
-  const finished = next < 0 || next > motion.flexionLimit;
-  state.angle = finished ? (el('loop').checked ? (sign > 0 ? 0 : motion.flexionLimit) : (sign > 0 ? motion.flexionLimit : 0)) : next;
-  if (finished && !el('loop').checked) setPlaying(false);
+  const loop = el('loop').checked;
+  const finished = next < 0 || next > limit;
+  state.angle = Math.max(0, Math.min(limit, next));
+  if (finished) {
+    if (!loop) setPlaying(false);
+    else if (functional) {
+      state.direction = sign > 0 ? 'extension' : 'flexion';
+      selectPressed('directions', 'direction', state.direction);
+    } else state.angle = sign > 0 ? 0 : limit;
+  }
   updateSliders();
   viewer?.refresh();
 }
@@ -520,7 +590,7 @@ function chooseTopic(topic) {
   setPlaying(false);
   state.mode = 'Normal';
   state.compare = false;
-  state.angle = motion.startAngle;
+  if (!stanceTask(state)?.maxFlexion) state.angle = motion.startAngle;
   state.chain = state.model === 'chain' ? 'CKC' : 'OKC';
   state.chainDemo = 'reference';
   state.useChainDemo = false;
@@ -551,11 +621,22 @@ listenGroup('side-switch', 'side', side => {
   viewer?.mirrorView();
   renderControls();
 });
-el('bilateral').onclick = async () => {
+function leaveBilateral() {
+  state.bilateral = false;
+  if (!(state.chainDemo in chainDemos)) {
+    state.chainDemo = 'reference';
+    state.useChainDemo = false;
+    state.mode = 'Normal';
+    state.compare = false;
+    setChainOffsets();
+  }
+}
+
+async function toggleBilateral() {
   const button = el('bilateral');
   button.disabled = true;
   try {
-    if (state.bilateral) state.bilateral = false;
+    if (state.bilateral) leaveBilateral();
     else {
       if (!await changeModel('chain')) return;
       state.bilateral = true;
@@ -569,7 +650,7 @@ el('bilateral').onclick = async () => {
         setPlaying(playing);
       }
     }
-    const view = state.bilateral ? 'anterior' : 'lateral';
+    const view = stanceTask(state)?.view ?? 'lateral';
     viewer.setView(view);
     selectPressed('views', 'view', view);
     renderControls();
@@ -577,10 +658,28 @@ el('bilateral').onclick = async () => {
   } finally {
     button.disabled = false;
   }
-};
+}
+el('bilateral').onclick = toggleBilateral;
+listenGroup('stance-tasks', 'task', task => {
+  if (state.stanceTask === task) return;
+  const depth = state.angle / flexionLimit();
+  state.stanceTask = task;
+  state.angle = depth * flexionLimit();
+  const view = hipRestraintCase(state) ? 'oblique' : stanceTasks[task].view;
+  viewer?.setView(view);
+  selectPressed('views', 'view', view);
+  renderControls();
+  renderMotionNote();
+});
+listenGroup('hip-restraints', 'restraint', condition => {
+  state.hipRestraint = condition;
+  state.mode = 'Dysfunction';
+  renderControls();
+});
 async function changeModel(model) {
   if (!viewer) return false;
   if (state.model === model) return true;
+  const wasHip = hipRestraintCase(state);
   const button = el('model-view').querySelector('[data-model=chain]');
   button.disabled = true;
   try {
@@ -593,12 +692,13 @@ async function changeModel(model) {
     state.model = model;
     if (model === 'chain') state.chain = 'CKC';
     else {
-      state.bilateral = false;
+      leaveBilateral();
       state.chain = previousChain;
     }
     selectPressed('views', 'view', model === 'chain' ? 'lateral' : '');
     el('viewer-status').hidden = true;
     renderControls();
+    if (wasHip && !hipRestraintCase(state)) renderLesson();
     renderMotionNote();
     return true;
   } catch (error) {
@@ -611,12 +711,20 @@ async function changeModel(model) {
 }
 listenGroup('model-view', 'model', changeModel);
 function selectChainDemo(demoId) {
-  const demo = chainDemos[demoId];
+  const wasHip = hipRestraintCase(state);
+  const demo = availableDemos()[demoId];
+  if (demo.hip) {
+    if (state.topic !== 'normal') updateTopic('normal');
+    state.step = 'Anatomy';
+  }
   state.chainDemo = demoId;
   state.useChainDemo = true;
   state.activeRestraint = null;
   el('scenario').value = '';
-  state.angle = demo.angle;
+  if (!stanceTask(state)?.maxFlexion) {
+    state.angle = demo.angle;
+    setPlaying(false);
+  }
   state.coronal = demo.coronal ?? 0;
   state.rotation = 0;
   state.ap = 0;
@@ -625,17 +733,17 @@ function selectChainDemo(demoId) {
   setLocalOffsets();
   state.mode = demoId === 'reference' ? 'Normal' : 'Dysfunction';
   state.compare = demoId !== 'reference';
-  const view = state.bilateral ? (demoId === 'lowDorsi' ? 'oblique' : 'anterior') : demoId === 'inward' ? 'anterior' : 'lateral';
+  const view = demoId === 'inward' ? 'anterior' :
+    state.bilateral && (demoId === 'lowDorsi' || demo.hip) ? 'oblique' : stanceTask(state)?.view ?? 'lateral';
   viewer?.setView(view);
   selectPressed('views', 'view', view);
-  setPlaying(false);
   renderControls();
-  if (state.step === 'Dysfunction') renderLesson();
+  if (demo.hip || wasHip || state.step === 'Dysfunction') renderLesson();
 }
 el('chain-demo').onchange = event => selectChainDemo(event.target.value);
 listenGroup('views', 'view', view => { viewer?.setView(view); selectPressed('views', 'view', view); });
 el('reset-view').onclick = () => {
-  const view = state.bilateral ? 'anterior' : state.model === 'chain' ? 'lateral' : state.kneeView;
+  const view = hipRestraintCase(state) ? 'oblique' : stanceTask(state)?.view ?? (state.model === 'chain' ? 'lateral' : state.kneeView);
   viewer?.setView(view);
   selectPressed('views', 'view', state.model === 'chain' ? view : '');
 };
@@ -669,17 +777,23 @@ el('scenario').onchange = event => {
   renderLesson();
 };
 el('neutral').onclick = () => {
+  const wasHip = hipRestraintCase(state);
   setPlaying(false);
   setChainOffsets();
   setLocalOffsets();
   Object.assign(state, { angle: 0, ap: 0, rotation: 0, coronal: 0, hyper: false, mode: 'Normal', compare: false, chainDemo: 'reference', useChainDemo: false, activeRestraint: null });
   el('scenario').value = '';
   renderControls();
+  if (wasHip) renderLesson();
 };
 el('play').onclick = () => {
   if (!state.playing) {
-    if (state.direction === 'flexion' && state.angle >= motion.flexionLimit) state.angle = 0;
-    if (state.direction === 'extension' && state.angle <= 0) state.angle = motion.flexionLimit;
+    const atBottom = state.direction === 'flexion' && state.angle >= flexionLimit();
+    const atTop = state.direction === 'extension' && state.angle <= 0;
+    if ((atBottom || atTop) && stanceTask(state)?.maxFlexion) {
+      state.direction = atBottom ? 'extension' : 'flexion';
+      selectPressed('directions', 'direction', state.direction);
+    } else if (atBottom || atTop) state.angle = atBottom ? 0 : flexionLimit();
   }
   setPlaying(!state.playing);
 };
@@ -699,7 +813,6 @@ for (const [id, key] of Object.entries({
     renderControls();
   };
 }
-el('chain-demo').replaceChildren(...Object.entries(chainDemos).map(([id, demo]) => new Option(demo.title, id)));
 const renderOffsetSliders = controls => Object.entries(controls).map(([id, entry]) =>
   '<div class="slider"' + (entry.group ? ' data-local-group="' + entry.group + '"' : '') + '><label for="' + id + '">' + entry.name + ' <output id="' + id + '-readout">0</output></label>' +
   '<input id="' + id + '" type="range" min="-100" max="100" step="1" value="0"><div class="range-axis"><span>' +
@@ -710,8 +823,8 @@ for (const id of ['angle', 'ap', 'rotation', 'coronal', 'progress', 'bone-opacit
   el(id).oninput = event => {
     const value = Number(event.target.value);
     if (id === 'angle' || id === 'progress') {
-      const fraction = state.direction === 'flexion' ? value / 100 : 1 - value / 100;
-      state.angle = id === 'angle' ? value : fraction * motion.flexionLimit;
+      const fraction = stanceTask(state)?.maxFlexion || state.direction === 'flexion' ? value / 100 : 1 - value / 100;
+      state.angle = id === 'angle' ? value : fraction * flexionLimit();
       setPlaying(false);
     } else if (id === 'bone-opacity') state.boneOpacity = value / 100;
     else {
@@ -851,3 +964,15 @@ const viewerReady = createViewer(el('stage'), [...el('stage').querySelectorAll('
     console.error(error);
     el('viewer-status').textContent = '3D 模型無法載入。請使用支援 WebGL 2 的瀏覽器並重新整理。';
   });
+const startupParams = new URLSearchParams(location.search);
+const requestedTask = startupParams.get('task');
+const requestedHip = startupParams.get('hip');
+if (requestedTask === 'squat' || requestedTask === 'hinge') {
+  viewerReady.then(async () => {
+    if (!viewer) return;
+    state.stanceTask = requestedTask;
+    state.angle = 0;
+    await toggleBilateral();
+    if (state.bilateral && (requestedHip === 'iliofemoral' || requestedHip === 'pubofemoral')) selectChainDemo(requestedHip);
+  });
+}

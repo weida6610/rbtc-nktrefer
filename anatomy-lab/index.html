@@ -25,7 +25,7 @@
       <a href="./pelvis.html">骨盆與髖部</a>
     </div>
   </nav>
-  <nav class="flow" aria-label="學習流程">
+  <nav class="flow" id="knee-workflow" aria-label="學習流程">
     <div class="wrap workflow" id="workflow">
       <button type="button" data-step="Anatomy" aria-pressed="true">Anatomy <span>解剖</span></button>
       <button type="button" data-step="Kinematics" aria-pressed="false">Kinematics <span>運動學</span></button>
@@ -95,6 +95,17 @@
           <button type="button" class="text-button" id="bilateral" aria-pressed="false" aria-controls="stage" disabled>雙腳承重</button>
           <span id="model-note" class="fine">右膝 · 三個關節區域</span>
         </div>
+        <div class="stance-task-bar" id="stance-task-panel" hidden>
+          <div class="seg" id="stance-tasks" role="group" aria-label="雙腳動作">
+            <button type="button" data-task="free" aria-pressed="true">屈伸</button>
+            <button type="button" data-task="squat" aria-pressed="false">深蹲</button>
+            <button type="button" data-task="hinge" aria-pressed="false">硬舉髖鉸鏈</button>
+          </div>
+          <div class="seg" id="hip-restraints" role="group" aria-label="髖韌帶限制狀態" hidden>
+            <button type="button" data-restraint="low" aria-pressed="true">限制不足</button>
+            <button type="button" data-restraint="high" aria-pressed="false">限制過度</button>
+          </div>
+        </div>
         <div class="stage" id="stage">
           <div class="panes">
             <div class="pane"><span class="pane-title">正常</span></div>
@@ -115,7 +126,7 @@
         </div>
         <div class="timeline">
           <button type="button" class="primary play" id="play" aria-pressed="false"><span aria-hidden="true">▶</span> 播放</button>
-          <label class="timeline-progress" for="progress"><span>動作進度 <output id="progress-readout">0%</output></span><input id="progress" type="range" min="0" max="100" value="0" step="0.1"></label>
+          <label class="timeline-progress" for="progress"><span><span id="progress-label">動作進度</span> <output id="progress-readout">0%</output></span><input id="progress" type="range" min="0" max="100" value="0" step="0.1"></label>
           <label class="speed-label"><span class="sr-only">播放速度</span><select id="speed" aria-label="播放速度">
             <option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option>
           </select></label>
@@ -126,7 +137,8 @@
         <div class="control-head"><h2>動作設定</h2><button type="button" class="text-button" id="neutral">恢復中立位</button></div>
         <div class="control-permanent">
           <section class="chain-panel" id="chain-panel" hidden>
-            <label for="chain-demo">承重示範</label>
+            <p class="fine" id="stance-task-note" hidden></p>
+            <label for="chain-demo" id="chain-demo-label">承重示範</label>
             <select id="chain-demo"></select>
             <p class="fine" id="chain-description"></p>
             <p class="fine" id="chain-model-note">膝內移描述整體位置。膝外翻使用股骨與脛骨的相對角度。各段可獨立調整。</p>
@@ -152,7 +164,7 @@
           <div class="slider">
             <label for="angle"><span id="angle-label">膝屈曲</span> <output id="angle-readout">22°</output></label>
             <input id="angle" type="range" min="0" max="105" step="1" value="22">
-            <div class="range-axis"><span>伸直 0°</span><span>105°</span></div>
+            <div class="range-axis"><span>伸直 0°</span><span id="angle-limit">105°</span></div>
           </div>
           <section class="local-panel" id="local-panel" hidden>
             <h3 id="local-title"></h3>
@@ -178,10 +190,12 @@
             <label for="scenario" id="scenario-label">韌帶限制與動作情境</label>
             <select id="scenario"></select>
             <p class="fine" id="restraint-note" hidden>以同一觀察方向比較活動幅度。數值是教學模型的幾何示意。</p>
-            <div class="seg full modes" id="modes" aria-label="比較模式">
-              <button type="button" data-mode="Normal" aria-pressed="true">Normal</button>
-              <button type="button" data-mode="Dysfunction" aria-pressed="false">Dysfunction</button>
-              <button type="button" data-mode="Correction" aria-pressed="false">Correction</button>
+            <div id="mode-settings">
+              <div class="seg full modes" id="modes" aria-label="比較模式">
+                <button type="button" data-mode="Normal" aria-pressed="true">Normal</button>
+                <button type="button" data-mode="Dysfunction" aria-pressed="false">Dysfunction</button>
+                <button type="button" data-mode="Correction" aria-pressed="false">Correction</button>
+              </div>
             </div>
             <div class="check-row" id="pose-compare-settings">
               <label class="check"><input type="checkbox" id="compare"> 同步並排</label>

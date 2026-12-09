@@ -1,8 +1,9 @@
 import * as THREE from './lib/three.js';
 import { ligaments as ligamentIds, motion, structures, pose } from './data/kinematics.js';
-import { chainLandmarks, chainPose, chainStructures } from './data/lower-chain.js';
+import { chainLandmarks, chainPose, chainStructures, hipRestraintCase } from './data/lower-chain.js';
+import { pelvisTissues } from './data/pelvis-model.js';
 import { kneeTopics } from './data/knee-soft-tissues.js';
-import { ankleCenter as ankleWorld, hipCenter as hipAtNeutral, fitSharedPelvis, reflectRotation, supportKneeAt } from './data/bilateral-stance.js';
+import { ankleCenter as ankleWorld, hipCenter as hipAtNeutral, fitSharedPelvis, reflectPoint, reflectRotation, supportKneeAt } from './data/bilateral-stance.js';
 
 const vec = coordinates => new THREE.Vector3(...coordinates);
 const lateralAxis = vec([1, 0, 0]);
@@ -283,9 +284,18 @@ function makeStance(model, pane) {
   const pelvis = chainGroup(model, scene, 'pelvis', pelvisMeshes);
   const legs = ['left', 'right'].map(side => makeRig(model, pane, true, side));
   scene.add(...legs.map(leg => leg.scene));
+  const hipTissues = legs.flatMap(leg => ['iliofemoral', 'pubofemoral'].map(id => {
+    const spec = pelvisTissues[id];
+    const mirrored = anchor => anchor.bone === 'pelvis_right' && leg.side === 'left' ?
+      { ...anchor, point: reflectPoint(vec(anchor.point)).toArray() } : anchor;
+    const bundle = source => ({ ...source, start: mirrored(source.start), end: mirrored(source.end) });
+    const shape = makeLigament(id, scene, { ...bundle(spec), fibers: spec.fibers?.map(bundle) });
+    for (const { mesh } of shape.ribbons) mesh.visible = false;
+    return { id, leg, shape };
+  }));
   const pelvisLabels = { scene, groups: { pelvis }, ligaments: {},
     labels: [anatomyLabel(pane, 'pelvis', chainStructures.pelvis)] };
-  return { scene, pelvis, legs, labelRigs: [...legs, pelvisLabels], pane };
+  return { scene, pelvis, legs, hipTissues, labelRigs: [...legs, pelvisLabels], pane };
 }
 
 const transform = new THREE.Matrix4();
@@ -308,7 +318,8 @@ const degrees = THREE.MathUtils.radToDeg;
 
 function pelvisRotation(linked) {
   return new THREE.Quaternion().setFromAxisAngle(upAxis, deg(linked.pelvisTurn))
-    .multiply(tilt.setFromAxisAngle(anterior, deg(-linked.pelvisDrop)));
+    .multiply(tilt.setFromAxisAngle(anterior, deg(-linked.pelvisDrop)))
+    .multiply(tilt.setFromAxisAngle(lateralAxis, deg(linked.pelvisPitch)));
 }
 
 function readHip(rig, linked, pelvis) {
@@ -472,7 +483,10 @@ function fitSupportLeg(rig, frame, hip, referenceHip) {
   rig.femur.quaternion.premultiply(thighSwing);
   rig.tibia.position.copy(knee);
   rig.tibia.quaternion.premultiply(shinSwing);
+  readLegMotion(rig, frame);
+}
 
+function readLegMotion(rig, frame) {
   const kneeRotation = rig.femur.quaternion.clone().invert().multiply(rig.tibia.quaternion);
   const joint = rig.femur.rotation.clone().setFromQuaternion(kneeRotation, 'XZY');
   frame.angle = frame.nominalAngle = degrees(joint.x);
@@ -486,6 +500,35 @@ function fitSupportLeg(rig, frame, hip, referenceHip) {
   rig.scene.updateMatrixWorld(true);
 }
 
+function applyHipChallenge(rig, frame) {
+  const { hipAxis, hipResponse } = frame.linked;
+  if (!hipResponse) return;
+  let legRotation;
+  if (hipAxis === 'extension') {
+    // Near straight knees, transmit the remaining motion through the fixed ankle pivot.
+    const thighExtension = Math.min(hipResponse, Math.max(0, frame.angle * 0.78));
+    rig.femur.quaternion.premultiply(tilt.setFromAxisAngle(lateralAxis, deg(thighExtension)));
+    legRotation = tilt.setFromAxisAngle(lateralAxis, deg(hipResponse - thighExtension));
+  } else {
+    legRotation = tilt.setFromAxisAngle(anterior, deg(-hipResponse));
+  }
+  for (const bone of [rig.tibia, rig.femur]) {
+    bone.position.sub(ankleWorld).applyQuaternion(legRotation).add(ankleWorld);
+    bone.quaternion.premultiply(legRotation);
+  }
+  readLegMotion(rig, frame);
+}
+
+function showStanceHipTissues(stance, state) {
+  const selected = hipRestraintCase(state) ? state.chainDemo : null;
+  for (const { id, leg, shape } of stance.hipTissues) {
+    const visible = id === selected && leg.side === state.side;
+    for (const { mesh } of shape.ribbons) mesh.visible = visible;
+    for (const marker of shape.markers) marker.visible = visible && state.attachments;
+    if (visible) shape.update({ groups: { pelvis_right: stance.pelvis, femur: leg.femur } });
+  }
+}
+
 function solveStance(stance, frames, state) {
   const leftDrives = state.side === 'left';
   const driverIndex = leftDrives ? 0 : 1;
@@ -493,20 +536,23 @@ function solveStance(stance, frames, state) {
   const support = stance.legs[1 - driverIndex];
   const supportFrame = frames[1 - driverIndex];
   let reference;
-  if (state.activeRestraint) {
-    const normal = pose(state, 'Normal');
-    applyPose(driver, normal, 'CKC', chainPose(state, 'Normal'));
+  if (state.activeRestraint || hipRestraintCase(state)) {
+    const normal = { ...pose(state, 'Normal'), linked: chainPose(state, 'Normal') };
+    applyPose(driver, normal, 'CKC', normal.linked);
+    applyHipChallenge(driver, normal);
     reference = measureLigaments(driver, state.visible);
   }
   for (const [index, rig] of stance.legs.entries()) {
     applyPose(rig, frames[index], 'CKC', frames[index].linked);
+    if (index === driverIndex) applyHipChallenge(rig, frames[index]);
     applyVisibility(rig, state, frames[index]);
   }
   // In movement presets, the unaltered support leg supplies the length reference.
   reference ??= measureLigaments(support, state.visible);
   const supportHip = hipPosition(support);
   const reach = support.tibia.position.distanceTo(supportHip) + support.tibia.position.distanceTo(ankleWorld);
-  const pelvis = fitSharedPelvis(leftDrives, hipPosition(driver), pelvisRotation(frames[driverIndex].linked), reach);
+  const driverMotion = frames[driverIndex].linked;
+  const pelvis = fitSharedPelvis(leftDrives, hipPosition(driver), pelvisRotation(driverMotion), reach);
   if (pelvis.supportHip.distanceToSquared(supportHip) > 1e-10) {
     fitSupportLeg(support, supportFrame, pelvis.supportHip, supportHip);
     applyVisibility(support, state, supportFrame);
@@ -523,6 +569,8 @@ function solveStance(stance, frames, state) {
     }
     return value;
   });
+  stance.scene.updateMatrixWorld(true);
+  showStanceHipTissues(stance, state);
   return { lengths, reference, pelvis };
 }
 
