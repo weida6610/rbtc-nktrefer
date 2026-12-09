@@ -17,7 +17,7 @@ export function mountKneeTree(root, onSelect) {
   const message = root.querySelector('#tree-message');
   const tabs = [...root.querySelectorAll('[data-tree-mode]')];
   const panels = {};
-  const selected = {};
+  let selectedTopic;
   let mode = 'structure';
   let referenceIndex;
   let filtering = false;
@@ -65,7 +65,8 @@ export function mountKneeTree(root, onSelect) {
     panels[id] = { list, leaves, roots };
   }
 
-  function renderDetail(leaf) {
+  function renderDetail() {
+    const leaf = panels[mode].leaves.get(selectedTopic);
     detail.replaceChildren();
     if (!leaf) {
       detail.append(element('p', 'fine', mode === 'movement' ? '展開部位，點選動作即可載入對應的 3D 姿勢。' :
@@ -90,12 +91,17 @@ export function mountKneeTree(root, onSelect) {
     detail.append(link);
   }
 
+  function setTopic(topic) {
+    selectionRun++;
+    for (const { leaves } of Object.values(panels)) {
+      leaves.get(selectedTopic)?.button.setAttribute('aria-pressed', 'false');
+      leaves.get(topic)?.button.setAttribute('aria-pressed', 'true');
+    }
+    selectedTopic = topic;
+    renderDetail();
+  }
+
   async function selectLeaf(leaf) {
-    const previous = selected[mode];
-    previous?.button.setAttribute('aria-pressed', 'false');
-    selected[mode] = leaf;
-    leaf.button.setAttribute('aria-pressed', 'true');
-    renderDetail(leaf);
     const run = ++selectionRun;
     try { await onSelect(leaf.item.action); }
     catch {
@@ -143,7 +149,7 @@ export function mountKneeTree(root, onSelect) {
     for (const button of tabs) button.setAttribute('aria-pressed', String(button.dataset.treeMode === next));
     search.placeholder = next === 'movement' ? '搜尋屈曲、外翻、腓骨…' : '搜尋韌帶或課堂測試肌肉…';
     applyFilter();
-    renderDetail(selected[mode]);
+    renderDetail();
   }
 
   tabs.forEach(button => button.addEventListener('click', () => changeMode(button.dataset.treeMode)));
@@ -159,10 +165,11 @@ export function mountKneeTree(root, onSelect) {
   root.open = matchMedia('(min-width: 1130px)').matches;
   changeMode('structure');
   return {
+    setTopic,
     setIndex(data) {
       referenceIndex = data;
       applyFilter();
-      renderDetail(selected[mode]);
+      renderDetail();
     },
   };
 }

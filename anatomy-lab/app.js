@@ -175,7 +175,10 @@ function syncLayerButton() {
 }
 
 function updateTopic(topic) {
+  // A newly selected topic supersedes any queued tree navigation.
+  treeSelection++;
   state.topic = topic;
+  kneeTree.setTopic(topic);
   const lesson = anatomy[topic];
   el('lesson-title').textContent = lesson.title;
   el('lesson-summary').textContent = lesson.summary;
@@ -708,6 +711,7 @@ for (const [groupId, group] of Object.entries(kneeGroups)) {
 }
 renderStructures();
 el('sources').innerHTML = sources.map(([title, url]) => '<li><a href="' + url + '">' + escapeHtml(title) + '</a></li>').join('');
+const kneeTree = mountKneeTree(el('knee-tree'), selectTreeAction);
 updateTopic('normal');
 renderControls();
 renderLesson();
@@ -731,5 +735,3 @@ const viewerReady = createViewer(el('stage'), [...el('stage').querySelectorAll('
     console.error(error);
     el('viewer-status').textContent = '3D 模型無法載入。請使用支援 WebGL 2 的瀏覽器並重新整理。';
   });
-
-const kneeTree = mountKneeTree(el('knee-tree'), selectTreeAction);
