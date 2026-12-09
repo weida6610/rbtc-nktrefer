@@ -86,6 +86,7 @@
             <button type="button" data-model="knee" aria-pressed="true">膝部近景</button>
             <button type="button" data-model="chain" aria-pressed="false" disabled>下肢連動</button>
           </div>
+          <button type="button" class="text-button" id="bilateral" aria-pressed="false" aria-controls="stage" disabled>雙腳比較</button>
           <span id="model-note" class="fine">右膝 · 三個關節區域</span>
         </div>
         <div class="stage" id="stage">
@@ -175,7 +176,7 @@
               <button type="button" data-mode="Dysfunction" aria-pressed="false">Dysfunction</button>
               <button type="button" data-mode="Correction" aria-pressed="false">Correction</button>
             </div>
-            <div class="check-row">
+            <div class="check-row" id="pose-compare-settings">
               <label class="check"><input type="checkbox" id="compare"> 同步並排</label>
               <label class="check" id="hyper-row" hidden><input type="checkbox" id="hyper"> 過伸示意</label>
             </div>

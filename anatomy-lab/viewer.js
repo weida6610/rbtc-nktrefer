@@ -463,6 +463,8 @@ export async function createViewer(stage, panes, getState, onMetrics, onPick) {
   renderer.domElement.setAttribute('aria-label', '可旋轉 3D 解剖模型');
   stage.prepend(renderer.domElement);
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 90);
+  const oppositeCamera = camera.clone();
+  const oppositeTarget = new THREE.Vector3();
   const controls = new THREE.OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
@@ -482,9 +484,12 @@ export async function createViewer(stage, panes, getState, onMetrics, onPick) {
   const sideSign = () => getState().side === 'left' ? -1 : 1;
 
   function updateCanvasLabel() {
-    const side = sideSign() < 0 ? '左' : '右';
-    const model = rigs[0].isChain ? '骨盆至' + side + '足' : side + '膝';
-    renderer.domElement.setAttribute('aria-label', model + '可旋轉 3D 模型');
+    const { side, bilateral } = getState();
+    const sideName = side === 'left' ? '左' : '右';
+    const model = bilateral ? (rigs[0].isChain ? '雙側下肢' : '左右膝') + '同步比較，' + sideName + '腳異常' :
+      rigs[0].isChain ? '骨盆至' + sideName + '足' : sideName + '膝';
+    const label = model + '可旋轉 3D 模型';
+    if (renderer.domElement.getAttribute('aria-label') !== label) renderer.domElement.setAttribute('aria-label', label);
   }
 
   async function showModel(name) {
@@ -510,10 +515,9 @@ export async function createViewer(stage, panes, getState, onMetrics, onPick) {
   let canvasHeight = 0;
   let dirty = true;
   let needsPose = true;
-  let renderedModes = [];
+  let renderedViews = '';
   let down;
   let lastFrames = [];
-  let values = [];
 
   function setView(view = 'oblique') {
     const chain = rigs[0].isChain;
@@ -554,9 +558,11 @@ export async function createViewer(stage, panes, getState, onMetrics, onPick) {
     if (index === -1) return;
     const rig = rigs[index];
     const rect = rig.pane.getBoundingClientRect();
-    setProjection(rect);
+    const frame = lastFrames[index];
+    if (!frame) return;
+    const viewCamera = projectCamera(rect, frame.side);
     hit.setFromCamera(new THREE.Vector2(2 * (event.clientX - rect.left) / rect.width - 1,
-      1 - 2 * (event.clientY - rect.top) / rect.height), camera);
+      1 - 2 * (event.clientY - rect.top) / rect.height), viewCamera);
     const meshes = [];
     for (const group of Object.values(rig.groups)) {
       if (group.visible) group.traverse(object => { if (object.isMesh) meshes.push(object); });
@@ -569,12 +575,23 @@ export async function createViewer(stage, panes, getState, onMetrics, onPick) {
     if (picked) onPick(picked.object.userData.structure);
   });
 
-  function setProjection(rect) {
+  function projectCamera(rect, side) {
+    let viewCamera = camera;
+    if (side !== getState().side) {
+      viewCamera = oppositeCamera;
+      viewCamera.position.copy(camera.position);
+      viewCamera.position.x *= -1;
+      viewCamera.zoom = camera.zoom;
+      oppositeTarget.copy(controls.target);
+      oppositeTarget.x *= -1;
+      viewCamera.lookAt(oppositeTarget);
+    }
     const height = rigs[0].isChain ? Math.max(5.85, 3.05 * rect.height / rect.width) : Math.max(1.42, 0.74 * rect.height / rect.width);
     const width = height * rect.width / rect.height;
-    Object.assign(camera, { left: -width, right: width, top: height, bottom: -height });
-    camera.updateProjectionMatrix();
-    camera.updateMatrixWorld();
+    Object.assign(viewCamera, { left: -width, right: width, top: height, bottom: -height });
+    viewCamera.updateProjectionMatrix();
+    viewCamera.updateMatrixWorld();
+    return viewCamera;
   }
 
   function draw() {
@@ -585,26 +602,33 @@ export async function createViewer(stage, panes, getState, onMetrics, onPick) {
     const chain = rigs[0].isChain ? 'CKC' : state.chain;
     const bounds = stage.getBoundingClientRect();
     if (!bounds.width || !bounds.height) return;
-    const modes = state.compare ? ['Normal', state.mode === 'Correction' ? 'Correction' : 'Dysfunction'] : [state.mode];
-    if (needsPose || renderedModes.join() !== modes.join()) {
-      lastFrames = modes.map(mode => {
-        const modePose = pose(state, mode);
-        if (rigs[0].isChain) modePose.linked = chainPose(state, mode);
-        return modePose;
+    const views = state.bilateral ? ['left', 'right'].map(side => ({
+      side, mode: side === state.side ? 'Dysfunction' : 'Normal',
+    })) : (state.compare ? ['Normal', state.mode === 'Correction' ? 'Correction' : 'Dysfunction'] : [state.mode])
+      .map(mode => ({ side: state.side, mode }));
+    const viewKey = views.map(({ mode, side }) => mode + side).join();
+    if (needsPose || renderedViews !== viewKey) {
+      // Bilateral comparison keeps both knees at the same flexion angle.
+      const poseState = state.bilateral && state.hyper ? { ...state, hyper: false } : state;
+      lastFrames = views.map(({ mode, side }) => {
+        const frame = { ...pose(poseState, mode), mode, side };
+        if (rigs[0].isChain) frame.linked = chainPose(state, mode);
+        return frame;
       });
       const viewState = chain === state.chain ? state : { ...state, chain };
-      values = lastFrames.map((frame, index) => {
+      const values = lastFrames.map((frame, index) => {
         const rig = rigs[index];
         applyPose(rig, frame, chain, frame.linked);
         applyVisibility(rig, viewState, frame);
         return measureLigaments(rig, state.visible);
       });
-      const referenceRig = rigs[modes.length === 1 ? 1 : 0];
-      if (modes.length === 1) {
+      const normalIndex = lastFrames.findIndex(frame => frame.mode === 'Normal');
+      let reference = values[normalIndex];
+      if (normalIndex === -1) {
+        const referenceRig = rigs[1];
         applyPose(referenceRig, pose(state, 'Normal'), chain, chainPose(state, 'Normal'));
+        reference = measureLigaments(referenceRig, state.visible);
       }
-      const reference = modes.length === 2 ? values[0] :
-        measureLigaments(referenceRig, state.visible);
       for (const [index, lengths] of values.entries()) {
         for (const [id, ligament] of Object.entries(rigs[index].ligaments)) {
           if (!(id in lengths)) continue;
@@ -618,8 +642,9 @@ export async function createViewer(stage, panes, getState, onMetrics, onPick) {
         }
       }
       onMetrics(lastFrames, values, reference);
+      updateCanvasLabel();
       needsPose = false;
-      renderedModes = modes;
+      renderedViews = viewKey;
     }
 
     if (canvasWidth !== bounds.width || canvasHeight !== bounds.height) {
@@ -631,21 +656,24 @@ export async function createViewer(stage, panes, getState, onMetrics, onPick) {
     renderer.clear();
     renderer.setScissorTest(true);
     rigs.forEach((rig, index) => {
-      const mode = modes[index];
-      rig.pane.hidden = !mode;
-      if (!mode) return;
-      rig.pane.querySelector('.pane-title').textContent = comparisonTint[mode];
+      const frame = lastFrames[index];
+      rig.pane.hidden = !frame;
+      if (!frame) return;
+      const { mode, side } = frame;
+      rig.pane.dataset.mode = mode;
+      const prefix = state.bilateral ? (side === 'left' ? '左腳 · ' : '右腳 · ') : '';
+      rig.pane.querySelector('.pane-title').textContent = prefix + comparisonTint[mode];
       const rect = rig.pane.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
       const x = rect.left - bounds.left;
       const y = bounds.bottom - rect.bottom;
       renderer.setViewport(x, y, rect.width, rect.height);
       renderer.setScissor(x, y, rect.width, rect.height);
-      setProjection(rect);
+      const viewCamera = projectCamera(rect, side);
       // Reflect both bones and scene-local guides after the anatomical calculations.
-      rig.scene.scale.x = sideSign();
-      renderer.render(rig.scene, camera);
-      updateLabels(rig, camera, rect, state);
+      rig.scene.scale.x = side === 'left' ? -1 : 1;
+      renderer.render(rig.scene, viewCamera);
+      updateLabels(rig, viewCamera, rect, state);
     });
     renderer.setScissorTest(false);
   }
