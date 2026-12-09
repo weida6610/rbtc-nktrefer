@@ -71,13 +71,17 @@
       </details>
       <section class="viewer card" id="viewer" aria-label="右膝 3D 檢視器">
         <header class="viewer-head">
-          <div><strong>3D 解剖檢視器</strong><span class="model-side">右側 · Right knee</span></div>
+          <div><strong>3D 解剖檢視器</strong><span class="model-side" id="model-side-label">右側</span></div>
           <div class="view-controls">
             <button type="button" id="reset-view" title="重設視角"><span aria-hidden="true">↺</span> 重設視角</button>
             <button type="button" id="fullscreen"><span aria-hidden="true">⛶</span> 全螢幕</button>
           </div>
         </header>
         <div class="model-bar">
+          <div class="seg" id="side-switch" role="group" aria-label="選擇左右腳">
+            <button type="button" data-side="left" aria-pressed="false">左腳</button>
+            <button type="button" data-side="right" aria-pressed="true">右腳</button>
+          </div>
           <div class="seg" id="model-view" aria-label="模型視圖">
             <button type="button" data-model="knee" aria-pressed="true">膝部近景</button>
             <button type="button" data-model="chain" aria-pressed="false" disabled>下肢連動</button>
@@ -89,7 +93,7 @@
             <div class="pane"><span class="pane-title">正常</span></div>
             <div class="pane" hidden><span class="pane-title">異常</span></div>
           </div>
-          <div class="viewer-status" id="viewer-status" role="status">載入右膝 3D 模型…</div>
+          <div class="viewer-status" id="viewer-status" role="status">載入膝部 3D 模型…</div>
         </div>
         <div class="camera-bar">
           <div class="camera-buttons" id="views" aria-label="解剖視角">
@@ -218,6 +222,6 @@
       <p><a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html">官方模型下載</a> · <a href="https://dbarchive.biosciencedbc.jp/update_histories/180">授權更新</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · <a href="./model-credits.md">模型修改紀錄</a></p>
     </details>
   </main>
-  <footer class="wrap page-foot">RBTC Dynamic Anatomy Lab · 右膝教學預覽</footer>
+  <footer class="wrap page-foot">RBTC Dynamic Anatomy Lab · 膝部教學預覽</footer>
 </body>
 </html>

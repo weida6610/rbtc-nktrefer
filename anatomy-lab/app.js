@@ -30,7 +30,7 @@ const visibleByDefault = Object.fromEntries(Object.keys({ ...structures, ...chai
 const state = {
   step: 'Anatomy', topic: 'normal', mode: 'Normal', chain: 'OKC', direction: 'flexion',
   compare: false, angle: motion.startAngle, ap: 0, rotation: 0, coronal: 0, playing: false, hyper: false,
-  model: 'knee', kneeView: 'oblique', chainDemo: 'reference', useChainDemo: false,
+  side: 'right', model: 'knee', kneeView: 'oblique', chainDemo: 'reference', useChainDemo: false,
   scenario: null, highlight: null, boneOpacity: 1, ligamentOpacity: Object.fromEntries(ligaments.map(id => [id, 1])),
   visible: { ...visibleByDefault },
   boneLabels: true, ligamentLabels: true, attachments: false, arrows: false, lengthColors: false,
@@ -108,11 +108,17 @@ function renderControls() {
   selectPressed('chains', 'chain', state.chain);
   selectPressed('directions', 'direction', state.direction);
   selectPressed('modes', 'mode', state.mode);
+  selectPressed('side-switch', 'side', state.side);
   selectPressed('model-view', 'model', state.model);
   const linked = state.model === 'chain';
+  const isLeft = state.side === 'left';
+  const side = isLeft ? '左' : '右';
+  if (state.topic === 'normal') el('lesson-title').textContent = side + anatomy.normal.title;
+  el('viewer').setAttribute('aria-label', side + (linked ? '側下肢' : '膝') + ' 3D 檢視器');
+  el('model-side-label').textContent = isLeft ? '左側 · 鏡像' : '右側';
+  el('model-note').textContent = side + (linked ? '足固定 · CKC' : '膝 · 三個關節區域');
   el('chain-panel').hidden = !linked;
   el('chains').querySelector('[data-chain=OKC]').disabled = linked;
-  el('model-note').textContent = linked ? '右足固定 · CKC' : '右膝 · 三個關節區域';
   el('stage').dataset.model = state.model;
   el('chain-demo').value = state.chainDemo;
   el('chain-description').textContent = chainDemos[state.chainDemo].description;
@@ -252,7 +258,7 @@ const anatomyPanel = () => {
   const topic = anatomy[state.topic];
   const parts = Object.entries(structures).map(([id, spec]) => '<li>' +
     (state.topic === id ? '<strong>' + spec.name + ' ' + spec.en + '</strong>' : spec.name + ' ' + spec.en) + '</li>');
-  return '<p>' + topic.anatomy + '</p><details><summary>右膝模型結構</summary><ul>' + parts.join('') +
+  return '<p>' + topic.anatomy + '</p><details><summary>膝部模型結構</summary><ul>' + parts.join('') +
     '</ul></details><p class="note">韌帶與兩側半月板是依骨性標誌建立的教學示意。附著區、軸心與髕骨軌跡待 Victor 校核。</p>';
 };
 
@@ -377,16 +383,20 @@ function updateReading(frames, lengths, reference) {
     ['腓骨頭滑移', pair(frame => shift(frame.fibulaGlide, motion.fibulaGlideScale, '向前', '向後'))],
     ['腓骨旋轉', pair(frame => direction(frame.fibulaTurn, '內旋', '外旋'))],
   );
-  if (frames[0].linked) details.push(
-    ['踝背屈', pair(frame => direction(frame.linked.ankleDorsi, '背屈', '蹠屈'))],
-    ['小腿側傾', pair(frame => direction(frame.linked.shankLean, '朝內', '朝外'))],
-    ['脛骨／足部', pair(frame => direction(frame.linked.shankTurn, '內轉', '外轉'))],
-    ['股骨／骨盆', pair(frame => direction(frame.linked.thighTurn, '內旋', '外旋'))],
-    ['大腿前後傾', pair(frame => direction(frame.linked.thighFlexion, '前傾', '後傾'))],
-    ['大腿內外傾', pair(frame => direction(frame.linked.thighAdduction, '內傾', '外傾'))],
-    ['骨盆側傾', pair(frame => direction(frame.linked.pelvisDrop, '左側下降', '左側抬高'))],
-    ['骨盆水平轉向', pair(frame => direction(frame.linked.pelvisTurn, '朝左', '朝右'))],
-  );
+  if (frames[0].linked) {
+    const support = state.side === 'left' ? '左' : '右';
+    const opposite = state.side === 'left' ? '右' : '左';
+    details.push(
+      ['踝背屈', pair(frame => direction(frame.linked.ankleDorsi, '背屈', '蹠屈'))],
+      ['小腿側傾', pair(frame => direction(frame.linked.shankLean, '朝內', '朝外'))],
+      ['脛骨／足部', pair(frame => direction(frame.linked.shankTurn, '內轉', '外轉'))],
+      ['股骨／骨盆', pair(frame => direction(frame.linked.thighTurn, '內旋', '外旋'))],
+      ['大腿前後傾', pair(frame => direction(frame.linked.thighFlexion, '前傾', '後傾'))],
+      ['大腿內外傾', pair(frame => direction(frame.linked.thighAdduction, '內傾', '外傾'))],
+      ['骨盆側傾', pair(frame => direction(frame.linked.pelvisDrop, opposite + '側下降', opposite + '側抬高'))],
+      ['骨盆水平轉向', pair(frame => direction(frame.linked.pelvisTurn, '朝' + opposite, '朝' + support))],
+    );
+  }
   const html = describe(details) + table;
   if (lastReading !== html) {
     el('pose-reading').innerHTML = html;
@@ -460,6 +470,12 @@ listenGroup('modes', 'mode', mode => {
   if (mode === 'Normal') state.compare = false;
   renderControls();
 });
+listenGroup('side-switch', 'side', side => {
+  if (state.side === side) return;
+  state.side = side;
+  viewer?.mirrorView();
+  renderControls();
+});
 async function changeModel(model) {
   if (!viewer) return false;
   if (state.model === model) return true;
@@ -467,7 +483,7 @@ async function changeModel(model) {
   button.disabled = true;
   try {
     if (model === 'chain') {
-      el('viewer-status').textContent = '載入骨盆至右足 3D 模型…';
+      el('viewer-status').textContent = '載入骨盆至足部 3D 模型…';
       el('viewer-status').hidden = false;
       previousChain = state.chain;
     }

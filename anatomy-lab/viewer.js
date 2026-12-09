@@ -278,6 +278,8 @@ const scale = vec([1, 1, 1]);
 const deg = THREE.MathUtils.degToRad;
 
 function applyPose(rig, frame, chain, linked) {
+  // Compute poses, guide positions and ligament attachments in the authored right-side frame.
+  rig.scene.scale.x = 1;
   // Invert the same relative transform when the tibia is the reference.
   const { femur, tibia, patella } = rig;
   displacement.set(0, 0.018 * Math.sin(deg(frame.angle)), frame.glide + frame.bias);
@@ -418,7 +420,7 @@ function updateLabels(rig, camera, rect, state) {
     const meniscus = id.endsWith('Meniscus');
     const display = state.visible[id] && (ligament ? state.ligamentLabels && (!rig.isChain || state.highlight === id) : state.boneLabels) &&
       (!meniscus || state.highlight === id);
-    if (ligament) projected.copy(ligament.label);
+    if (ligament) projected.copy(ligament.label).applyMatrix4(rig.scene.matrixWorld);
     else projected.copy(anchor).applyMatrix4(rig.groups[id].matrixWorld);
     projected.project(camera);
     const onScreen = Math.abs(projected.x) < 0.92 && Math.abs(projected.y) < 0.92 && Math.abs(projected.z) < 1;
@@ -426,7 +428,7 @@ function updateLabels(rig, camera, rect, state) {
     if (node.hidden) continue;
     const x = (projected.x + 1) * rect.width / 2;
     const y = (1 - projected.y) * rect.height / 2;
-    const side = (structures[id]?.labelSide ?? labelSides[id]) < 0 ? 'left' : 'right';
+    const side = (structures[id]?.labelSide ?? labelSides[id]) * rig.scene.scale.x < 0 ? 'left' : 'right';
     candidates[side].push({ node, leader, x, y });
   }
   for (const [side, labels] of Object.entries(candidates)) {
@@ -458,7 +460,7 @@ export async function createViewer(stage, panes, getState, onMetrics, onPick) {
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.65));
   renderer.setClearColor(0, 0);
-  renderer.domElement.setAttribute('aria-label', '右膝可旋轉 3D 模型');
+  renderer.domElement.setAttribute('aria-label', '可旋轉 3D 解剖模型');
   stage.prepend(renderer.domElement);
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 90);
   const controls = new THREE.OrbitControls(camera, renderer.domElement);
@@ -477,6 +479,13 @@ export async function createViewer(stage, panes, getState, onMetrics, onPick) {
   let rigs = kneeRigs;
   let chainRigs;
   let pendingChain;
+  const sideSign = () => getState().side === 'left' ? -1 : 1;
+
+  function updateCanvasLabel() {
+    const side = sideSign() < 0 ? '左' : '右';
+    const model = rigs[0].isChain ? '骨盆至' + side + '足' : side + '膝';
+    renderer.domElement.setAttribute('aria-label', model + '可旋轉 3D 模型');
+  }
 
   async function showModel(name) {
     if (name === 'chain' && !chainRigs) {
@@ -491,7 +500,7 @@ export async function createViewer(stage, panes, getState, onMetrics, onPick) {
       for (const label of rig.labels) label.node.hidden = label.leader.hidden = true;
     }
     rigs = nextRigs;
-    renderer.domElement.setAttribute('aria-label', name === 'chain' ? '骨盆至右足可旋轉 3D 模型' : '右膝可旋轉 3D 模型');
+    updateCanvasLabel();
     setView(name === 'chain' ? 'lateral' : getState().kneeView);
     needsPose = true;
     dirty = true;
@@ -513,11 +522,23 @@ export async function createViewer(stage, panes, getState, onMetrics, onPick) {
     else if (fibularFocus) controls.target.set(-0.24, -0.32, -0.06);
     else controls.target.set(0, -0.075, -0.035);
     camera.position.copy(vec(views[view] ?? views.oblique).normalize().multiplyScalar(chain ? 24 : 6).add(controls.target));
+    camera.position.x *= sideSign();
+    controls.target.x *= sideSign();
     camera.zoom = fibularFocus ? 1.24 : 1;
     controls.update();
     dirty = true;
   }
+
+  function mirrorView() {
+    camera.position.x *= -1;
+    controls.target.x *= -1;
+    controls.update();
+    updateCanvasLabel();
+    dirty = true;
+  }
+
   setView();
+  updateCanvasLabel();
   controls.addEventListener('change', () => { dirty = true; });
   new ResizeObserver(() => { dirty = true; }).observe(stage);
   renderer.domElement.addEventListener('pointerdown', event => {
@@ -621,11 +642,13 @@ export async function createViewer(stage, panes, getState, onMetrics, onPick) {
       renderer.setViewport(x, y, rect.width, rect.height);
       renderer.setScissor(x, y, rect.width, rect.height);
       setProjection(rect);
+      // Reflect both bones and scene-local guides after the anatomical calculations.
+      rig.scene.scale.x = sideSign();
       renderer.render(rig.scene, camera);
       updateLabels(rig, camera, rect, state);
     });
     renderer.setScissorTest(false);
   }
   renderer.setAnimationLoop(draw);
-  return { setView, showModel, refresh() { needsPose = true; dirty = true; } };
+  return { setView, mirrorView, showModel, refresh() { needsPose = true; dirty = true; } };
 }

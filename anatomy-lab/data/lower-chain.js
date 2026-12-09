@@ -16,14 +16,14 @@ export const chainControls = {
   ankleDorsi: { name: '踝背屈偏差', negative: '背屈較少', positive: '背屈較多', scale: 18 },
   shankLean: { name: '小腿側傾', negative: '膝朝外側', positive: '膝朝內側', scale: 11 },
   shankTurn: { name: '脛骨相對足部轉向', negative: '外轉', positive: '內轉', scale: 11 },
-  pelvisDrop: { name: '骨盆側傾', negative: '左側抬高', positive: '左側下降', scale: 13 },
-  pelvisTurn: { name: '骨盆水平轉向', negative: '朝右', positive: '朝左', scale: 13 },
+  pelvisDrop: { name: '骨盆側傾', negative: '對側抬高', positive: '對側下降', scale: 13 },
+  pelvisTurn: { name: '骨盆水平轉向', negative: '朝支撐側', positive: '朝對側', scale: 13 },
 };
 
 export const chainDemos = {
   reference: {
     title: '屈膝承重',
-    description: '從側面觀察右小腿往前越過距骨，股骨相對脛骨屈曲，骨盆隨股骨頭下降。右足為固定參照。',
+    description: '從側面觀察支撐側小腿往前越過距骨，股骨相對脛骨屈曲，骨盆隨股骨頭下降。支撐足為固定參照。',
     angle: 35,
   },
   lowDorsi: {

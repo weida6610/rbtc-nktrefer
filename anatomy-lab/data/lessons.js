@@ -6,7 +6,7 @@ export const anatomy = {
   ...collateralAnatomy,
   ...softAnatomy,
   normal: {
-    title: '右膝關節',
+    title: '膝關節',
     summary: '從 RBTC 課堂索引探索九個膝部條目，查看測試肌肉及對應的 3D 動作。',
     anatomy: '股骨與脛骨形成脛股關節。髕骨沿股骨滑車移動。半月板位於脛骨平台上，協助分配接觸負荷。',
   },
