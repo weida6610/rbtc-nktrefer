@@ -21,6 +21,16 @@ PIVOT = (-74, -75, 393)
 CUTS = {"femur": (505.3, False), "tibia": (249.3, True), "fibula": (249.3, True)}
 PELVIS_BONES = {name: CHAIN_BONES[name] for name in ("femur", "pelvis_right", "pelvis_left", "sacrum")}
 PELVIS_BONES["lumbar"] = "FJ3168"
+UPPER_BONES = {
+    "manubrium": "FJ3290", "sternum": "FJ3178", "xiphoid": "FJ3153",
+    "scapula": "FJ3384", "clavicle": "FJ3362", "humerus": "FJ3368",
+    "radius": "FJ3349", "ulna": "FJ3391",
+    **{f"rib_{i}": f"FJ{3332 + 2*i}" for i in range(1, 8)},
+    **{f"thoracic_{i}": f"FJ{n}" for i, n in enumerate((3158, 3160, 3163, 3166, 3169, 3171, 3173, 3174, 3175, 3154, 3155, 3156), 1)},
+    **{f"hand_{i}": f"FJ{n}" for i, n in enumerate((
+        3383, 3374, 3390, 3382, 3388, 3389, 3361, 3367, 3350, 3352, 3354, 3356, 3358,
+        3327, 3322, 3325, 3326, 3323, 3303, 3306, 3292, 3304, 3198, 3193, 3196, 3197, 3194), 1)},
+}
 
 
 def read_obj(source):
@@ -62,16 +72,16 @@ def crop(points, faces, height, keep_above):
     return output, [(center, a, b) for a, b in zip(rim, rim[1:] + rim[:1])]
 
 
-def positions(triangles):
+def positions(triangles, pivot):
     unique, indices = {}, []
     for triangle in triangles:
         for x, y, z in triangle:
-            point = ((x - PIVOT[0]) / 100, (z - PIVOT[2]) / 100, (PIVOT[1] - y) / 100)
+            point = ((x - pivot[0]) / 100, (z - pivot[2]) / 100, (pivot[1] - y) / 100)
             indices.append(unique.setdefault(point, len(unique)))
     return list(unique), indices
 
 
-def write_glb(archive, output, bones=BONES, cuts=CUTS):
+def write_glb(archive, output, bones=BONES, cuts=CUTS, pivot=PIVOT):
     binary = bytearray()
     changes = "Cropped and reoriented by RBTC." if cuts else "Reoriented and scaled by RBTC."
     doc = dict(asset={"version": "2.0", "copyright": f"BodyParts3D, © The Database Center for Life Science, CC BY 4.0. {changes}"},
@@ -94,7 +104,7 @@ def write_glb(archive, output, bones=BONES, cuts=CUTS):
             [tuple(coords[index] for index in face) for face in faces]
         ]
         for label, triangles in zip([name, f"{name}_cut"], sections):
-            vertices, indices = positions(triangles)
+            vertices, indices = positions(triangles, pivot)
             axes = list(zip(*vertices))
             xyz = struct.pack(f"<{len(vertices) * 3}f", *(v for p in vertices for v in p))
             index_data = struct.pack(f"<{len(indices)}H", *indices)
@@ -119,11 +129,14 @@ if __name__ == "__main__":
     model = parser.add_mutually_exclusive_group()
     model.add_argument("--chain", action="store_true", help="Export the full lower-limb model")
     model.add_argument("--pelvis", action="store_true", help="Export the pelvis, proximal femur and L5")
+    model.add_argument("--upper", action="store_true", help="Export the thorax and the right upper limb")
     args = parser.parse_args()
     with ZipFile(args.archive) as source_archive:
         if args.chain:
             write_glb(source_archive, args.output, CHAIN_BONES, {})
         elif args.pelvis:
             write_glb(source_archive, args.output, PELVIS_BONES, {"femur": (650.0, True)})
+        elif args.upper:
+            write_glb(source_archive, args.output, UPPER_BONES, {}, (0, -80, 1200))
         else:
             write_glb(source_archive, args.output)

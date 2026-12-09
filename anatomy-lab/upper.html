@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="RBTC nkt-refer 肩與肘韌帶的上肢動作示範。">
+  <meta name="theme-color" content="#1f3d46">
+  <title>肩、肘與腕｜RBTC Dynamic Anatomy Lab</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./pelvis.css">
+  <link rel="stylesheet" href="./upper.css">
+  <script type="module" src="./upper.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap brand-row">
+      <a class="brand" href="./" aria-label="RBTC Dynamic Anatomy Lab 首頁">
+        <span class="brand-mark">R</span><span><strong>RBTC</strong><small>Dynamic Anatomy Lab</small></span>
+      </a>
+      <a class="index-link" href="https://nkt-refer.rbtctw.com/ligament-reference.html">韌帶檢測索引 ↗</a>
+    </div>
+  </header>
+  <nav class="flow" aria-label="解剖區域">
+    <div class="wrap region-links">
+      <a href="./">膝部與下肢連動</a>
+      <a href="./pelvis.html">骨盆與髖部</a>
+      <a href="./upper.html" aria-current="page">肩、肘與腕</a>
+    </div>
+  </nav>
+  <main class="wrap">
+    <div class="intro">
+      <div>
+        <h1>肩、肘與腕</h1>
+        <p>從 nkt-refer 選擇肩或肘的課堂條目，在同一胸廓上比較兩側上肢連動。</p>
+      </div>
+    </div>
+    <div class="pelvis-grid upper-grid">
+      <aside class="card pelvis-topics upper-topics" aria-label="上肢課堂條目">
+        <h2>課堂條目</h2>
+        <div id="upper-topics"></div>
+      </aside>
+      <section class="viewer card" aria-label="上肢 3D 檢視器">
+        <header class="viewer-head">
+          <div class="upper-exercise">
+            <label class="sr-only" for="upper-task">選擇上肢動作</label>
+            <select id="upper-task"></select>
+            <span class="model-side" id="upper-side-label">右側</span>
+          </div>
+          <div class="seg" id="upper-sides" role="group" aria-label="選擇套用側">
+            <button type="button" data-side="left" aria-pressed="false">左側</button>
+            <button type="button" data-side="right" aria-pressed="true">右側</button>
+          </div>
+        </header>
+        <div class="stage pelvis-stage upper-stage" id="upper-stage">
+          <div class="viewer-status" id="upper-status" role="status">載入上肢 3D 模型…</div>
+        </div>
+        <div class="camera-bar upper-camera">
+          <div class="camera-buttons" id="upper-views" role="group" aria-label="上肢視角">
+            <button type="button" data-view="oblique" aria-pressed="true">斜側</button>
+            <button type="button" data-view="front" aria-pressed="false">正面</button>
+            <button type="button" data-view="side" aria-pressed="false">側面</button>
+          </div>
+          <label class="check"><input type="checkbox" id="upper-markers" checked> 附著點</label>
+        </div>
+        <div class="timeline">
+          <button type="button" class="primary play" id="upper-play" disabled>▶ 播放</button>
+          <label class="timeline-progress" for="upper-progress"><span>動作進度 <output id="upper-progress-value">0%</output></span>
+            <input type="range" id="upper-progress" min="0" max="100" value="0">
+          </label>
+        </div>
+        <div class="upper-phase" id="upper-phase"></div>
+      </section>
+      <aside class="card pelvis-controls upper-controls" aria-label="上肢動作與讀值">
+        <h2>動作與限制</h2>
+        <p class="upper-chain-type" id="upper-chain-type"></p>
+        <p class="fine" id="upper-description"></p>
+        <div class="seg upper-modes" id="upper-modes" role="group" aria-label="韌帶限制狀態"></div>
+        <p class="fine" id="upper-direction"></p>
+        <label class="check"><input type="checkbox" id="upper-reference"> 顯示 Normal 關節位置（藍點）</label>
+        <label class="slider" for="upper-opacity">骨骼不透明度
+          <input type="range" id="upper-opacity" min="22" max="100" value="87">
+        </label>
+        <table class="upper-angles">
+          <caption>選定側｜同進度角度</caption>
+          <thead><tr><th scope="col">角度</th><th scope="col">目前</th><th scope="col">Normal</th></tr></thead>
+          <tbody id="upper-angles"></tbody>
+        </table>
+        <p class="fine">角度與位移為教學示意。腕部顯示手掌與前臂的相對角度。</p>
+      </aside>
+      <section class="card pelvis-lesson" aria-labelledby="upper-class-title">
+        <h2 id="upper-class-title">nkt-refer 課堂索引</h2>
+        <dl class="info-list" id="upper-class-data"></dl>
+      </section>
+    </div>
+    <details class="references">
+      <summary>參考文獻與模型授權</summary>
+      <ul>
+        <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4916995/">引體向上的肩胛運動學</a></li>
+        <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3867095/">伏地挺身的肩胛運動學</a></li>
+        <li><a href="https://pubmed.ncbi.nlm.nih.gov/29944029/">Inverted Row 的肌肉活動</a></li>
+      </ul>
+      <p>BodyParts3D, © The Database Center for Life Science, CC BY 4.0. <a href="./model-credits.md">模型來源與調整記錄</a></p>
+    </details>
+  </main>
+  <footer class="wrap page-foot">RBTC Dynamic Anatomy Lab · 肩、肘與腕</footer>
+</body>
+</html>

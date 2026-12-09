@@ -42,3 +42,9 @@ RBTC 依骨性標誌建立 ACL、PCL 的單束中心路徑、附著中心與半�
 `pelvis.glb` 沿用同一 BodyParts3D 骨架的左右髖骨、薦骨及右股骨，另外加入 L5（FMA13076，`FJ3168.obj`）。股骨保留近端並補上裁切面。左股骨取自右股骨鏡像。使用 `scripts/build-knee-mesh.py /path/to/isa_BP3D_4.0_obj_99.zip anatomy-lab/assets/pelvis.glb --pelvis` 重建。
 
 髖前和髖後韌帶以骨性標誌上的代表束呈現。SI 模型呈現長、短後薦髂代表束，恥骨聯合以中央色帶標示。髖、腰薦及骨盆環的運動幅度採課堂示意值。 [髖關節囊韌帶研究](https://pmc.ncbi.nlm.nih.gov/articles/PMC4491667/) · [薦髂、薦結節與薦棘韌帶研究](https://pmc.ncbi.nlm.nih.gov/articles/PMC7041664/)
+
+## 肩、肘與腕
+
+`upper.glb` 使用同一 BodyParts3D 骨架的胸骨、胸椎、第一至第七肋骨、鎖骨、肩胛骨、肱骨、橈骨、尺骨及手部骨骼。原始 OBJ 與 GLB 名稱的對照見 `scripts/build-knee-mesh.py` 的 `UPPER_BONES`。RBTC 重新定位與縮放網格，並鏡像右上肢及右側肋骨以形成左側。使用 `scripts/build-knee-mesh.py /path/to/isa_BP3D_4.0_obj_99.zip anatomy-lab/assets/upper.glb --upper` 重建。
+
+肩、肘的附著點及代表束依課堂索引與骨性標誌建立。運動學模型將固定槓的握點作為上肢末端約束，以共用胸廓和左右肩帶求得肘與腕的位置。各限制狀態的位移及角度使用示意值。課堂欄位取自 [RBTC nkt-refer 韌帶檢測索引](https://nkt-refer.rbtctw.com/ligament-reference.html)。

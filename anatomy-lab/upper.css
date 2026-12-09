@@ -1,0 +1,42 @@
+.upper-exercise { display: grid; gap: 4px; min-width: 0; }
+.upper-exercise select { width: 100%; padding-block: 5px; font-size: 14px; font-weight: 700; }
+.upper-grid .viewer-head .seg { flex-shrink: 0; }
+.upper-stage { height: clamp(375px, 42vw, 548px); }
+.upper-chain-type {
+  margin: 0;
+  color: #30615e;
+  font-size: 13px;
+  font-weight: 700;
+}
+.upper-controls .fine { margin: 0; }
+.upper-controls .check { font-size: 13px; }
+.upper-modes { display: grid; grid-template-columns: repeat(3, 1fr); }
+.upper-modes button { padding-inline: 4px; min-height: 38px; white-space: nowrap; }
+.upper-phase { padding: 0 16px 12px; color: #526c70; font-size: 12px; }
+#upper-class-data { grid-template-columns: minmax(0, 1fr); }
+#upper-class-data > div { display: grid; grid-template-columns: 7.2em minmax(0, 1fr); gap: 8px; }
+.upper-angles {
+  width: 100%;
+  font-size: 13px;
+  border-collapse: collapse;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.upper-angles caption { text-align: left; font-weight: 700; padding: 3px 0 5px; }
+.upper-angles th, .upper-angles td { padding: 5px 0 5px 5px; border-bottom: 1px solid var(--line); }
+.upper-angles th:first-child { text-align: left; padding-left: 0; }
+@media (max-width: 990px) {
+  .upper-grid .upper-controls { grid-column: 1; grid-row: 1; }
+  .upper-grid .viewer { grid-column: 2; grid-row: 1; }
+  .upper-grid .upper-topics { grid-column: 1; grid-row: 2; }
+  .upper-grid .pelvis-lesson { grid-column: 2; grid-row: 2; }
+}
+@media (max-width: 680px) {
+  .upper-stage { height: clamp(300px, 88vw, 375px); }
+  .upper-grid .upper-controls, .upper-grid .upper-topics, .upper-grid .pelvis-lesson { grid-area: auto; }
+  .upper-grid .viewer { grid-area: 1 / 1; }
+  .upper-grid .upper-topics { grid-row: 3; }
+  #upper-topics { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .upper-phase { padding-inline: 9px; }
+  .region-links { flex-wrap: wrap; }
+}
