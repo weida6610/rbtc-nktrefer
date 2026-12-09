@@ -13,7 +13,7 @@ const angleNames = {
   flexion: '髖屈伸', abduction: '髖外展', external: '髖外旋', nutation: '薦骨點頭',
   lumbarBend: '腰薦側彎', lumbarTurn: '腰薦旋轉', pitch: '踝背屈', hindfoot: '距下內翻', turn: '足部轉向',
   flex: '腰椎前彎', bend: '腰椎側彎', twist: '腰椎轉向', elevation: '肱骨抬舉', elbow: '肘屈曲',
-  roll: '前臂旋前', wrist: '腕伸展', valgus: '肘外翻', deviation: '腕尺偏',
+  wrist: '腕伸展', valgus: '肘外翻', deviation: '腕尺偏',
   shoulderTurn: '肩外旋', shrug: '肩帶抬高', plane: '抬舉方向',
 };
 
@@ -27,6 +27,11 @@ function interpolate(demo, phase) {
 
 function localRows(settings, length) {
   const rows = Object.entries(settings).filter(([id]) => angleNames[id]).map(([id, value]) => [angleNames[id], degrees(value)]);
+  if (settings.roll !== undefined) {
+    const roll = settings.roll;
+    const value = Math.abs(roll) < 0.05 ? '中立' : (roll > 0 ? '旋前 ' : '旋後 ') + degrees(Math.abs(roll));
+    rows.push(['前臂旋轉', value]);
+  }
   if (length !== undefined) rows.push(['代表束路徑長度', (length * 100).toFixed(1) + ' mm']);
   return rows;
 }
@@ -142,8 +147,8 @@ export async function createMotionEngine(stage, panes, region, panel, report) {
   }
   const viewer = await createRegionalViewer(stage, region);
   return {
-    view(view, state) {
-      viewer.setView(view, state);
+    view(view, state, demo) {
+      viewer.setView(view, state, demo);
     },
     render(state, demo) {
       const settings = interpolate(demo, state.phase);

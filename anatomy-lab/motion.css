@@ -1,3 +1,36 @@
+.flow.motion-navigation { overflow: visible; position: relative; z-index: 4; }
+.motion-navigation-row { display: flex; justify-content: space-between; align-items: center; gap: 8px 20px; padding-block: 5px; }
+.motion-search { position: relative; width: min(100%, 300px); }
+.motion-search input {
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 10px;
+  border: 1px solid #ccd8d4;
+  border-radius: 8px;
+  background: #fffdf7;
+  font-size: 16px;
+}
+.motion-search ul {
+  position: absolute;
+  top: calc(100% + 5px);
+  right: 0;
+  left: 0;
+  max-height: min(48vh, 390px);
+  overflow-y: auto;
+  margin: 0;
+  padding: 5px;
+  border: 1px solid #ccd8d4;
+  border-radius: 9px;
+  background: var(--paper);
+  box-shadow: 0 12px 26px #1f3d4620;
+  list-style: none;
+}
+.motion-search li + li { border-top: 1px solid var(--line); }
+.motion-search a { display: grid; gap: 3px; border-radius: 5px; padding: 8px 9px; text-decoration: none; font-size: 14px; }
+.motion-search a:is(:hover, :focus-visible) { background: var(--tint); }
+.motion-search small { color: var(--muted); font-size: 12px; }
+.motion-search-empty { padding: 8px 9px; font-size: 14px; color: var(--muted); }
+
 .motion-grid {
   display: grid;
   grid-template-columns: minmax(172px, .84fr) minmax(0, 2.38fr) minmax(230px, 1fr);
@@ -44,6 +77,8 @@
   .motion-details section + section { margin: 0; padding: 0 0 0 14px; border-top: 0; border-left: 1px solid var(--line); }
 }
 @media (max-width: 660px) {
+  .motion-navigation-row { flex-wrap: wrap; padding-block: 0 10px; }
+  .motion-search { width: 100%; }
   .motion-grid { grid-template-columns: 1fr; gap: 12px; }
   .motion-topics { grid-row: auto; }
   #motion-topics {

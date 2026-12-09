@@ -112,8 +112,12 @@ const reachForward = local('肩屈曲與前伸', '沿矢狀面抬起上臂，觀
 const lateralRotate = local('外展位加肩外旋', '觀察外展後加入外旋，查看肱骨近端與肩胛盂緣的相對位置。',
   { elevation: 81, shoulderTurn: 41, elbow: 68 });
 const elbowFlex = local('肘屈曲與伸直', '由肱骨、尺骨與橈骨的相對位置觀察屈伸。', { elevation: 24, elbow: 102 });
-const pronation = local('前臂旋前', '觀察橈骨繞近端尺骨與遠端橈尺關節運動。', { elbow: 64, roll: 65 });
-const supination = local('前臂旋後', '觀察橈骨與尺骨由中立向旋後方向排列。', { elbow: 64, roll: -54 });
+const forearmMotion = (label, detail, roll) => ({
+  ...local(label, detail, { elbow: 90, roll }),
+  start: { elbow: 90, roll: 0 },
+});
+const pronation = forearmMotion('前臂旋前', '手肘維持彎曲，從拇指朝上的中立位開始。掌心轉向下，橈骨向尺側轉動並與尺骨交叉。', 78);
+const supination = forearmMotion('前臂旋後', '手肘維持彎曲，從拇指朝上的中立位開始。掌心轉向上，橈骨與尺骨接近並排。', -80);
 const wristFlex = local('腕屈曲', '觀察手掌相對前臂的屈曲與腕骨排列。', { wrist: -45 });
 const wristExtend = local('腕伸展', '觀察手掌相對前臂的伸展與腕骨排列。', { wrist: 47 });
 const ulnar = local('腕尺偏', '觀察尺側腕骨與橈骨遠端的相對運動。', { deviation: 24 });
@@ -171,6 +175,7 @@ export const sources = {
   ],
   upper: [
     ['腕關節內在與外在韌帶', wristSource], ['腕韌帶解剖及傷害回顧', wristReview],
+    ['前臂旋轉與橈尺關節', 'https://pubmed.ncbi.nlm.nih.gov/20696507/'],
     ['引體向上的肩胛運動學', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4916995/'],
   ],
   ankle: [

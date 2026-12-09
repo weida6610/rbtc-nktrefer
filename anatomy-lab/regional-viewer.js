@@ -15,6 +15,8 @@ const framing = {
   arm: { center: [-1.80, -0.40, 0.06], height: 4.50, width: 3.20 },
   elbow: { center: [-2.05, -1.15, 0.73], height: 3.1, width: 2.1 },
   wrist: { center: [-2.48, -3.94, 0.41], height: 1.34, width: 0.88 },
+  forearmRotation: { center: [-2.41, -1.24, 1.55], height: 1.92, width: 2.35 },
+  wristRotation: { center: [-2.47, -1.20, 2.15], height: 1.18, width: 1.05 },
 };
 const elbowTopics = new Set(['UCL', 'RCL', 'annular']);
 
@@ -87,12 +89,15 @@ export async function createRegionalViewer(stage, category) {
   let width, height;
   let dirty = true;
 
-  function setView(view, state) {
-    const type = category !== 'upper' ? category :
-      state.topic in wristTissues ? 'wrist' : elbowTopics.has(state.topic) ? 'elbow' : 'arm';
+  function setView(view, state, demo) {
+    const rotationDemo = category === 'upper' && demo?.end.roll !== undefined;
+    const wrist = state.topic in wristTissues;
+    const type = category !== 'upper' ? category : rotationDemo ? (wrist ? 'wristRotation' : 'forearmRotation')
+      : wrist ? 'wrist' : elbowTopics.has(state.topic) ? 'elbow' : 'arm';
     frame = framing[type];
     const aim = vector(frame.center);
-    const direction = vector(headings[view] ?? headings.oblique);
+    const bearing = rotationDemo && view === 'oblique' ? [-1, 0.69, 0.53] : headings[view] ?? headings.oblique;
+    const direction = vector(bearing);
     if (category !== 'spine' && state.side === 'left') {
       aim.x *= -1;
       direction.x *= -1;

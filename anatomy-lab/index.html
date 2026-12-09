@@ -21,9 +21,17 @@
       <a class="index-link" href="https://nkt-refer.rbtctw.com/ligament-reference.html">nkt-refer 韌帶索引</a>
     </div>
   </header>
-  <nav class="flow" aria-label="解剖區域">
-    <div class="wrap region-links" id="motion-regions"></div>
-  </nav>
+  <div class="flow motion-navigation">
+    <div class="wrap motion-navigation-row">
+      <nav class="region-links" id="motion-regions" aria-label="解剖區域"></nav>
+      <form role="search" class="motion-search" id="motion-search" aria-label="五區韌帶總搜尋">
+        <label class="sr-only" for="motion-search-query">搜尋韌帶名稱或縮寫</label>
+        <input id="motion-search-query" type="search" placeholder="搜尋韌帶名稱或縮寫" autocomplete="off" aria-controls="motion-search-results" disabled>
+        <p class="sr-only" role="status"></p>
+        <ul id="motion-search-results" aria-label="韌帶搜尋結果" hidden></ul>
+      </form>
+    </div>
+  </div>
   <main class="wrap">
     <div class="intro">
       <div>

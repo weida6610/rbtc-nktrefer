@@ -1,6 +1,7 @@
 import { branches, cases, localMotions, regions, sources, wristIndex, wristReview } from './data/motion-catalog.js';
 import { lessons, modes, taskSetup } from './data/motion-cases.js';
 import { createMotionEngine } from './motion-engine.js';
+import { bindLigamentSearch } from './motion-search.js';
 
 const el = id => document.getElementById('motion-' + id);
 const requested = new URL(location.href);
@@ -88,6 +89,7 @@ function build() {
     if (region === id) link.setAttribute('aria-current', 'page');
     el('regions').append(link);
   }
+  bindLigamentSearch(el('search'), index, () => state.side);
   el('title').textContent = section.title;
   document.title = section.title + '｜RBTC Dynamic Anatomy Lab';
   el('topics').replaceChildren(...tree(branches[region]));

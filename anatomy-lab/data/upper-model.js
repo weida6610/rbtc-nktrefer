@@ -40,10 +40,12 @@ export const upperTissues = {
     ]),
   RCL: ribbon('肘外側相對偏移', 'lateralElbow',
     humerus([-2.39, -1.51, -0.11]), radius([-2.38, -1.77, -0.04]), 0x7be8cb, 0.05),
-  annular: ribbon('橈骨頭相對尺骨微移', 'radialHead',
-    ulna([-2.19, -1.73, 0]), radius([-2.40, -1.73, -0.02]), 0x7be8cb, 0.085, [
-      { start: ulna([-2.19, -1.73, -0.15]), end: radius([-2.4, -1.73, -0.02]), bend: -0.075 },
-    ]),
+  annular: {
+    // Both ends stay on the ulnar notch as the radial head rotates inside the band.
+    ...ribbon('橈骨頭相對尺骨微移', 'radialHead',
+      ulna([-2.18, -1.73, 0.025]), ulna([-2.19, -1.73, -0.18]), 0x7be8cb, 0),
+    lateralBend: -0.59, width: 0.045, depth: 0.015, markerSize: 0.033,
+  },
 };
 
 export const upperTasks = {

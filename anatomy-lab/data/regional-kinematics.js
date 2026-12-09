@@ -125,9 +125,13 @@ const wristJoint = vector([-2.51, -3.94, 0.38]);
 const sternal = vector([-0.19, 1.24, 0.56]);
 const ac = vector([-1.43, 1.45, -0.13]);
 const radialHead = vector([-2.29, -1.72, -0.076]);
-const longForearm = wristJoint.clone().sub(radialHead).normalize();
+const ulnarHead = vector([-2.39, -3.88, 0.35]);
+const radioulnarAxis = ulnarHead.clone().sub(radialHead).normalize();
+// The reference mesh is supinated. About the proximal-to-distal axis,
+// rotating in the negative direction brings the distal radius toward the palm.
+const supinationFromNeutral = -80;
 export function upperLocalFrames(tissue, settings, wrist) {
-  const { elevation = 0, plane = 0, shoulderTurn = 0, elbow = 0, roll = 0, valgus = 0,
+  const { elevation = 0, plane = 0, shoulderTurn = 0, elbow = 0, roll = supinationFromNeutral, valgus = 0,
     wrist: flex = 0, deviation = 0, shrug = 0 } = settings;
   const clavicle = pivoted(sternal, spin(2, -elevation * 0.16 - shrug));
   const scapula = pivoted(ac, spin(1, -plane * 0.10).multiply(spin(2, -elevation * 0.25 - shrug)),
@@ -136,8 +140,9 @@ export function upperLocalFrames(tissue, settings, wrist) {
   const lift = new Quaternion().setFromAxisAngle(liftAxis, MathUtils.degToRad(elevation));
   const humerus = pivoted(shoulder, lift.multiply(spin(1, shoulderTurn)), inFrame(shoulder, scapula).sub(shoulder));
   const ulna = composed(pivoted(elbowJoint, spin(2, valgus).multiply(spin(0, -elbow))), humerus);
-  const rollRadians = MathUtils.degToRad(roll);
-  const radius = composed(pivoted(radialHead, new Quaternion().setFromAxisAngle(longForearm, rollRadians)), ulna);
+  const rollRadians = MathUtils.degToRad(supinationFromNeutral - roll);
+  const radioulnarRotation = new Quaternion().setFromAxisAngle(radioulnarAxis, rollRadians);
+  const radius = composed(pivoted(radialHead, radioulnarRotation), ulna);
   const hand = composed(pivoted(wristJoint, spin(0, flex).multiply(spin(2, deviation))), radius);
   const proxy = Math.max(Math.abs(deviation) / 24, Math.abs(flex) / 47) * 0.46;
   return {
