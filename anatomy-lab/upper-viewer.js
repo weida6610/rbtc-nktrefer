@@ -2,9 +2,10 @@ import * as THREE from './lib/three.js';
 import { litScene, makeLigament, material } from './viewer.js';
 import { upperTasks, upperTissues } from './data/upper-model.js';
 import { upperPose } from './data/upper-kinematics.js';
+import { carpals, wristTissues } from './data/regional-kinematics.js';
 
 const vec = values => new THREE.Vector3(...values);
-const axes = { front: [0, 0.16, 1], side: [-1, 0.21, 0.04] };
+const axes = { front: [0, 0.16, 1], side: [-1, 0.21, 0.04], posterior: [-0.11, 0.16, -1] };
 
 function cylinder(radius, length, surface) {
   const sides = 32;
@@ -92,7 +93,8 @@ const fingers = [
 function addHands(group, geometry, surface) {
   const curling = new Set(fingers.flatMap(finger => finger.map(([id]) => id)));
   for (let id = 1; id <= 27; id++) {
-    if (!curling.has(id)) group.add(new THREE.Mesh(geometry['hand_' + id], surface));
+    const name = 'hand_' + id;
+    if (!curling.has(id) && !(name in carpals)) group.add(new THREE.Mesh(geometry[name], surface));
   }
   for (const finger of fingers) {
     let parent = group;
@@ -150,6 +152,12 @@ function upperRig(scene, model) {
       if (geometry[name]) group.add(new THREE.Mesh(geometry[name], solid));
     }
     addHands(groups.hand, geometry, solid);
+    for (const name of Object.keys(carpals)) {
+      const carpal = new THREE.Group();
+      carpal.add(new THREE.Mesh(geometry[name], solid));
+      groups.hand.add(carpal);
+      groups[name] = carpal;
+    }
     arms[side] = groups;
   }
   arms.left.oppositeClavicle = arms.right.clavicle;
@@ -189,7 +197,7 @@ export async function createUpperViewer(stage) {
   const scene = litScene();
   const rig = upperRig(scene, model);
   const setEquipment = equipment(scene);
-  const tissues = Object.fromEntries(Object.entries(upperTissues).map(([id, spec]) => [id, makeLigament(id, scene, spec)]));
+  const tissues = Object.fromEntries(Object.entries({ ...upperTissues, ...wristTissues }).map(([id, spec]) => [id, makeLigament(id, scene, spec)]));
   const guideSurface = new THREE.MeshBasicMaterial({ color: 0x8cddee, depthTest: false });
   const guideGeometry = new THREE.SphereGeometry(0.065, 10, 8);
   const guides = ['shoulder', 'elbow', 'wrist'].map(() => new THREE.Mesh(guideGeometry, guideSurface));
@@ -251,8 +259,9 @@ export async function createUpperViewer(stage) {
   controls.addEventListener('change', () => { dirty = true; });
   new ResizeObserver(() => { dirty = true; }).observe(stage);
   renderer.setAnimationLoop(() => {
+    if (stage.hidden || document.hidden) return;
     controls.update();
-    if (!dirty || document.hidden) return;
+    if (!dirty) return;
     dirty = false;
     if (width !== stage.clientWidth || height !== stage.clientHeight) {
       width = stage.clientWidth;

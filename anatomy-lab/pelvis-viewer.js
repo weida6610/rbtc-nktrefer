@@ -120,8 +120,9 @@ export async function createPelvisViewer(stage) {
   controls.addEventListener('change', () => { dirty = true; });
   new ResizeObserver(() => { dirty = true; }).observe(stage);
   renderer.setAnimationLoop(() => {
+    if (stage.hidden || document.hidden) return;
     controls.update();
-    if (!dirty || document.hidden) return;
+    if (!dirty) return;
     dirty = false;
     if (width !== stage.clientWidth || height !== stage.clientHeight) {
       width = stage.clientWidth;

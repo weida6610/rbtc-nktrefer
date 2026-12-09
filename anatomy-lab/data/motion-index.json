@@ -1,0 +1,187 @@
+{
+  "interclavicular": {
+    "name": "鎖間韌帶（Interclavicular ligament）",
+    "location": "連接兩側鎖骨內端，跨過胸骨上切跡。",
+    "bonesAndMotion": "解剖上連接兩側鎖骨內端。肩帶下壓時協助限制鎖骨內端上移，肩胛骨隨肩帶連動。"
+  },
+  "SC": {
+    "name": "SC 胸鎖韌帶",
+    "location": "鎖骨內端至胸骨柄，分為前、後胸鎖韌帶。",
+    "bonesAndMotion": "胸鎖關節囊限制鎖骨內端相對胸骨的前後平移，後側囊對兩個方向的穩定都重要。"
+  },
+  "CC": {
+    "name": "CC 喙鎖韌帶",
+    "location": "鎖骨外側三分之一的下表面至喙突，分為圓錐韌帶與斜方韌帶。",
+    "bonesAndMotion": "解剖上連接鎖骨與肩胛骨，維持 AC 區垂直穩定並參與兩骨的旋轉耦合。"
+  },
+  "CA": {
+    "name": "CA 喙肩韌帶",
+    "location": "喙突向外上方連到肩峰。",
+    "bonesAndMotion": "喙突與肩峰都屬肩胛骨，兩者間的喙肩弓可限制肱骨頭過度上移。"
+  },
+  "AC": {
+    "name": "AC 肩鎖韌帶",
+    "location": "肩峰至鎖骨外端，包繞 AC 關節囊。肩胛棘可用於定位肩峰。",
+    "bonesAndMotion": "解剖上直接穩定肩峰與鎖骨外端的前後平移，抬手時透過肩帶連動影響肱骨。"
+  },
+  "CH": {
+    "name": "CH 喙肱韌帶",
+    "location": "喙突基部至肱骨大、小結節，經過旋轉肌間隙。",
+    "bonesAndMotion": "解剖上跨肩胛骨與肱骨，協助限制肱骨頭下移，並在特定姿勢限制外旋。"
+  },
+  "GH": {
+    "name": "GH 盂肱韌帶",
+    "location": "肩胛盂緣、盂唇附近至肱骨近端，為深層關節囊增厚。",
+    "bonesAndMotion": "上、中、下束依外展角度限制肱骨頭的下移、前移及旋轉。外展加外旋時，下盂肱韌帶前束特別重要。"
+  },
+  "posteriorCapsule": {
+    "name": "P. Capsule 後關節囊",
+    "location": "肩胛盂後緣至肱骨近端後側的深層關節囊。手臂與軀幹成直角的交界可作表面接觸區。",
+    "bonesAndMotion": "解剖上參與限制肱骨頭後移。後肩組織緊繃時，內旋或水平內收可能減少。"
+  },
+  "UCL": {
+    "name": "UCL 尺側副韌帶",
+    "location": "肱骨內上髁下方凹槽深處。前束附於尺骨冠狀突內側的 sublime tubercle。",
+    "bonesAndMotion": "肱骨—尺骨，主要抵抗肘外翻。"
+  },
+  "RCL": {
+    "name": "RCL 橈側副韌帶",
+    "location": "肱骨外上髁下方連至環狀韌帶，與其纖維融合。橈骨頭可作為區域路標。",
+    "bonesAndMotion": "參與肘外側穩定及抵抗內翻。若觀察到後外側旋轉不穩，應一併考慮外側尺副韌帶等結構。"
+  },
+  "annular": {
+    "name": "環狀韌帶",
+    "location": "環繞橈骨頭，兩端附於尺骨橈切跡前、後緣。",
+    "bonesAndMotion": "維持橈骨頭相對尺骨的關節穩定，允許前臂旋前、旋後。"
+  },
+  "LCL": {
+    "name": "LCL 膝外側副韌帶",
+    "location": "股骨外上髁附近至腓骨頭外側。",
+    "bonesAndMotion": "股骨—腓骨。主要抵抗膝內翻，旋轉不穩亦涉及膝後外側複合體。"
+  },
+  "MCL": {
+    "name": "MCL 膝內側副韌帶",
+    "location": "股骨內上髁附近至脛骨內側，深層纖維與內側半月板相連。",
+    "bonesAndMotion": "股骨—脛骨。主要抵抗膝外翻，並協助控制旋轉。"
+  },
+  "patellarTendon": {
+    "name": "髕骨韌帶／髕腱（Patellar ligament）",
+    "location": "髕骨下極至脛骨粗隆。",
+    "bonesAndMotion": "髕骨—脛骨。傳遞伸膝力量。"
+  },
+  "medialRetinaculum": {
+    "name": "髕骨內側支持帶",
+    "location": "髕骨內側緣與內側伸膝裝置、筋膜及關節囊相連。內側穩定結構包含內側髕股韌帶（MPFL）。",
+    "bonesAndMotion": "觀察髕骨相對股骨滑車內外側平移及傾斜。MPFL 主要抵抗髕骨外移。"
+  },
+  "lateralRetinaculum": {
+    "name": "髕骨外側支持帶",
+    "location": "髕骨外側緣，與外側股四頭肌腱膜、關節囊及髂脛束纖維相連。",
+    "bonesAndMotion": "髕骨相對股骨滑車的內外側滑移及傾斜。外側組織緊繃時可伴隨髕骨內滑減少。"
+  },
+  "ACL": {
+    "name": "ACL 前十字韌帶",
+    "location": "脛骨前髁間區至股骨外髁內側面，位於膝關節深處。",
+    "bonesAndMotion": "股骨—脛骨。前移脛骨會對 ACL 加張力。以矢狀面的前移控制為主，也參與旋轉穩定。"
+  },
+  "PCL": {
+    "name": "PCL 後十字韌帶",
+    "location": "脛骨後髁間區至股骨內髁外側面，位於膝關節深處。",
+    "bonesAndMotion": "股骨—脛骨。後移脛骨會對 PCL 加張力。以矢狀面的後移控制為主，尤其在屈膝受力時。"
+  },
+  "anteriorTibFib": {
+    "name": "近端前側脛腓韌帶",
+    "location": "腓骨頭前面至脛骨外側髁前外側。脛骨粗隆可當前方體表路標。",
+    "bonesAndMotion": "脛骨外側髁—腓骨頭，協助限制近端脛腓關節的前後滑移及旋轉。"
+  },
+  "posteriorTibFib": {
+    "name": "近端後側脛腓韌帶",
+    "location": "腓骨頭後面至脛骨外側髁後外側。腓骨頭後下方凹槽為體表接觸區。",
+    "bonesAndMotion": "脛骨外側髁—腓骨頭，參與近端脛腓關節後側穩定。"
+  },
+  "ATFL": {
+    "name": "ATFL 前距腓韌帶",
+    "location": "遠端腓骨的外踝前緣至距骨頸外側。",
+    "bonesAndMotion": "解剖上連接腓骨與距骨，限制距骨前移，尤其在蹠屈時，也協助抵抗內翻與內旋。"
+  },
+  "PTFL": {
+    "name": "PTFL 後距腓韌帶",
+    "location": "外踝內側的踝窩至距骨後外側。",
+    "bonesAndMotion": "腓骨、距骨。協助限制距骨後移及外旋，背屈時受力較大。"
+  },
+  "CFL": {
+    "name": "CFL 跟腓韌帶",
+    "location": "外踝尖端附近向後下連至跟骨外側，位於腓骨肌腱深層。",
+    "bonesAndMotion": "腓骨、跟骨。跨踝關節及距下關節，主要限制內翻，在中立或背屈位較重要。"
+  },
+  "deltoid": {
+    "name": "Deltoid 三角韌帶",
+    "location": "自內踝扇形展開。淺層至跟骨、舟狀骨及彈簧韌帶區等，深層脛距纖維連至距骨，包含前、後脛距束。",
+    "bonesAndMotion": "韌帶複合體主要抵抗外翻與距骨外旋，維持內踝穩定。"
+  },
+  "extensor": {
+    "name": "伸肌支持帶",
+    "location": "上伸肌支持帶橫跨遠端脛、腓骨前方。下伸肌支持帶多呈 Y 形，自跟骨外側跨至足踝前方。",
+    "bonesAndMotion": "解剖上主要維持踝前伸肌腱走向，防止肌腱在收縮時弓起。"
+  },
+  "flexor": {
+    "name": "屈肌支持帶",
+    "location": "從脛骨內踝跨至跟骨內側，構成跗管頂部。",
+    "bonesAndMotion": "解剖上連接內踝與跟骨，維持肌腱走向並形成跗管。"
+  },
+  "inguinal": {
+    "name": "腹股溝韌帶",
+    "location": "ASIS 下內側，由 ASIS 至恥骨結節，為腹外斜肌腱膜下緣增厚。",
+    "bonesAndMotion": "髂骨—恥骨，形成腹股溝區的解剖邊界。"
+  },
+  "iliofemoral": {
+    "name": "髂股韌帶（Y ligament）",
+    "location": "由 ASIS 向內下方可找髂前下棘（AIIS）。韌帶從 AIIS 與鄰近髖臼緣分為上、下束，連至股骨前側轉子間線。",
+    "bonesAndMotion": "骨盆—股骨。主要限制髖過伸及特定角度的外旋，下束較關聯伸展限制，上束在外旋時較受力。可比較伸展與伸展加外旋。"
+  },
+  "pubofemoral": {
+    "name": "恥股韌帶",
+    "location": "起於恥骨上支與前下方髖臼附近，與髖前下側關節囊及髂股韌帶下束相融。",
+    "bonesAndMotion": "恥骨側髖臼—股骨近端。主要限制過度外展，並參與髖伸展位的前下方穩定。"
+  },
+  "symphysis": {
+    "name": "恥骨聯合",
+    "location": "兩側恥骨間的纖維軟骨關節，由周圍恥骨韌帶加強。",
+    "bonesAndMotion": "左右恥骨，承受骨盆環的壓縮與剪力，平時僅有小幅相對移動。"
+  },
+  "iliolumbar": {
+    "name": "IL 髂腰韌帶",
+    "location": "主要由 L5 橫突連到髂嵴內側，部分個體另有 L4 纖維。",
+    "bonesAndMotion": "腰椎—髂骨。解剖上協助穩定腰薦交界，受側彎、旋轉及剪力影響。"
+  },
+  "sacroiliac": {
+    "name": "SI 薦髂韌帶複合體",
+    "location": "後髂骨與薦骨之間有短、長後薦髂韌帶，另有深層骨間韌帶與前薦髂韌帶。",
+    "bonesAndMotion": "髂骨—薦骨，以小幅三平面運動傳遞負荷。長後薦髂韌帶協助限制薦骨反點頭。"
+  },
+  "sacrotuberous": {
+    "name": "ST 薦結節韌帶（Sacrotuberous ligament）",
+    "location": "自坐骨粗隆向內上連至薦骨外側、尾骨及後髂骨附近。",
+    "bonesAndMotion": "薦骨／尾骨—坐骨粗隆，協助限制薦骨過度點頭。"
+  },
+  "sacrospinous": {
+    "name": "SS 薦棘韌帶（Sacrospinous ligament）",
+    "location": "薦骨、尾骨外側至坐骨棘，位於 ST 深層。原筆記以 ST 中點偏外上作體表參考。",
+    "bonesAndMotion": "薦骨／尾骨—坐骨棘，協助限制過度點頭，與 ST 共同界定坐骨大、小孔。"
+  },
+  "supraspinous": {
+    "name": "棘上韌帶",
+    "location": "沿背側正中連接多節棘突尖端。",
+    "bonesAndMotion": "相鄰多節棘突。矢狀面，與其他後方組織共同分擔前屈末端張力。觀察前彎、後仰時相對少動區。"
+  },
+  "interspinous": {
+    "name": "棘間韌帶",
+    "location": "相鄰兩節棘突之間，位於棘上韌帶深側。",
+    "bonesAndMotion": "相鄰棘突。矢狀面，協助抵抗屈曲時棘突分離。原筆記觀察前彎、後仰時 2–3 節同時少動。"
+  },
+  "intertransverse": {
+    "name": "橫突間韌帶",
+    "location": "位於相鄰橫突之間，各脊椎區段與肌筋膜融合的程度不同。",
+    "bonesAndMotion": "相鄰橫突。以冠狀面為主，側彎時對側受張力，也可觀察耦合旋轉。"
+  }
+}

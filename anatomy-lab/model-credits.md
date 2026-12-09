@@ -48,3 +48,11 @@ RBTC 依骨性標誌建立 ACL、PCL 的單束中心路徑、附著中心與半�
 `upper.glb` 使用同一 BodyParts3D 骨架的胸骨、胸椎、第一至第七肋骨、鎖骨、肩胛骨、肱骨、橈骨、尺骨及手部骨骼。原始 OBJ 與 GLB 名稱的對照見 `scripts/build-knee-mesh.py` 的 `UPPER_BONES`。RBTC 重新定位與縮放網格，並鏡像右上肢及右側肋骨以形成左側。使用 `scripts/build-knee-mesh.py /path/to/isa_BP3D_4.0_obj_99.zip anatomy-lab/assets/upper.glb --upper` 重建。
 
 肩、肘的附著點及代表束依課堂索引與骨性標誌建立。運動學模型將固定槓的握點作為上肢末端約束，以共用胸廓和左右肩帶求得肘與腕的位置。各限制狀態的位移及角度使用示意值。課堂欄位取自 [RBTC nkt-refer 韌帶檢測索引](https://nkt-refer.rbtctw.com/ligament-reference.html)。
+
+## 踝、脊椎與腕部補充
+
+`ankle.glb` 保留身段模型同一座標系。脛骨、腓骨截取遠端，保留距骨、跟骨與足骨。用 `python3 scripts/build-knee-mesh.py /path/to/isa_BP3D_4.0_obj_99.zip anatomy-lab/assets/ankle.glb --ankle` 重建。
+
+`spine.glb` 保留同座標系的薦骨、L1–L5 與 T12，依骨性標誌建立節段旋轉中心與代表束。用 `python3 scripts/build-knee-mesh.py /path/to/isa_BP3D_4.0_obj_99.zip anatomy-lab/assets/spine.glb --spine` 重建。
+
+腕部以 `upper.glb` 內的遠端橈尺骨與原始腕骨網格建立附著標誌。TFCC 顯示掌、背側橈尺韌帶代表束。腕、踝與腰椎的幾何位移為教學示意。 [腕韌帶解剖](https://pubmed.ncbi.nlm.nih.gov/34374066/) · [踝韌帶功能解剖](https://pmc.ncbi.nlm.nih.gov/articles/PMC164367/) · [腰椎韌帶力學](https://pubmed.ncbi.nlm.nih.gov/1400536/)

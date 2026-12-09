@@ -1,5 +1,6 @@
 import { MathUtils, Quaternion, Vector3 } from '../lib/three.js';
 import { upperModes, upperTissues } from './upper-model.js';
+import { wristCarpalFrames, wristTissues } from './regional-kinematics.js';
 
 const v = (x, y, z) => new Vector3(x, y, z);
 const x = v(1, 0, 0), y = v(0, 1, 0), z = v(0, 0, 1);
@@ -98,7 +99,7 @@ function degrees(first, second) {
 
 export function upperPose(task, phase, tissue, mode, selectedSide) {
   const setup = posture(task, phase);
-  const axis = upperTissues[tissue].motion;
+  const axis = (upperTissues[tissue] ?? wristTissues[tissue]).motion;
   const response = upperModes[mode].response;
   const demand = 0.09 + 0.91 * Math.sin(phase * Math.PI / 2) ** 1.45;
   const difference = (response - upperModes.normal.response) * demand;
@@ -120,9 +121,14 @@ export function upperPose(task, phase, tissue, mode, selectedSide) {
       hand.y -= 0.43 * difference;
       hand.z += 0.42 * difference;
     }
-    const fingers = mirror(setup.fingers.clone().applyQuaternion(inverseTorso)).normalize();
+    const fingersWorld = setup.fingers.clone().normalize();
+    if (tissue in wristTissues) {
+      const curve = axis === 'wristExtend' ? 19 : axis === 'wristFlex' ? -19 : 10;
+      fingersWorld.applyAxisAngle(x, MathUtils.degToRad(stimulus * curve));
+    }
+    const fingers = mirror(fingersWorld.clone().applyQuaternion(inverseTorso));
     const handRotation = orientation(handDirection, fingers);
-    const wristWorld = hand.clone().addScaledVector(setup.fingers.clone().normalize(), -handRest.length());
+    const wristWorld = hand.clone().addScaledVector(fingersWorld, -handRest.length());
     arms[side] = { clavicle, scapula, shoulder, handRotation, wristWorld, mirror, stimulus };
     hands[side] = hand;
   }
@@ -147,15 +153,15 @@ export function upperPose(task, phase, tissue, mode, selectedSide) {
     const forearmDirection = wrist.clone().sub(elbow);
     const forearm = boneAt(orientation(forearmRest, forearmDirection), elbowJoint, elbow);
     let radius = forearm;
-    if (axis === 'radialHead') {
-      const tilt = rotation(z, 5.2 * stimulus);
+    if (axis === 'radialHead' || axis === 'wristDRUJ') {
+      const tilt = rotation(axis === 'radialHead' ? z : forearmRest, 5.2 * stimulus);
       radius = boneAt(forearm.rotation.clone().multiply(tilt), wristJoint, wrist);
     }
     const palm = boneAt(handRotation, wristJoint, wrist);
     const upperDirection = elbow.clone().sub(shoulder);
     const localGripWorld = mirror(inPose(grip, palm)).applyQuaternion(torsoRotation).add(torso.position);
     arms[side] = {
-      bones: { clavicle, scapula, humerus, ulna: forearm, radius, hand: palm },
+      bones: { clavicle, scapula, humerus, ulna: forearm, radius, hand: palm, ...wristCarpalFrames(axis, stimulus) },
       shoulder, elbow, wrist, grip: localGripWorld,
       angles: {
         shoulder: degrees(upperDirection, down),

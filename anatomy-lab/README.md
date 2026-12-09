@@ -1,6 +1,14 @@
-# RBTC Dynamic Anatomy Lab · 右膝與下肢連動
+# RBTC Dynamic Anatomy Lab
 
 涵蓋現有 NKT 索引的九個右膝條目、獨立 MPFL 圖層，以及骨盆至右足的承重連動。由原始 GitHub Pages 專案新增 `/anatomy-lab/`。從 Git 根目錄執行 `python3 -m http.server 8765`，然後開啟 [本機預覽](http://localhost:8765/anatomy-lab/)。
+
+## 五區動態模組
+
+從 `/anatomy-lab/` 開啟膝、髖前後、肩肘腕、踝與脊椎。各區使用同一組分類樹、3D 播放器與課堂資料。所選條目同時套用到局部動作與 Dysfunction Motion。後者用同一時間軸比較正常、限制不足和限制過度。
+
+- `motion.js` 管理共用介面。區域和所選條目可用 `?region=upper&topic=SLIL` 帶入。加上 `&panel=functional&task=pushup` 可直達雙側動作。
+- 更新 nkt-refer 後可用 `node scripts/update-motion-index.mjs` 重新擷取原索引的附著位置和動作文字。腕部文獻補充、運動選項和參考資料在 `data/motion-catalog.js`，承重路徑與訓練指引在 `data/motion-cases.js`。
+- `motion-engine.js` 使用膝、髖與上肢的瀏覽器檢視器，以及供腕、踝、脊椎共用的局部檢視器。新增模型的來源及重建命令見 [模型授權與改造記錄](./model-credits.md)。
 
 ## 架構與資料
 

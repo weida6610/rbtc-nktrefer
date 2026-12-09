@@ -1,5 +1,9 @@
 export const stanceTasks = {
   free: { title: '屈伸', view: 'anterior' },
+  ankleSquat: { view: 'oblique', maxFlexion: 76, ankleAtBottom: 34, pelvisAtBottom: 12 },
+  calfRaise: { view: 'lateral', maxFlexion: 4, ankleAtBottom: 0, pelvisAtBottom: 0 },
+  spineHinge: { view: 'lateral', maxFlexion: 28, ankleAtBottom: 8, pelvisAtBottom: 36 },
+  sideBend: { view: 'posterior', maxFlexion: 4, ankleAtBottom: 1, pelvisAtBottom: 0 },
   squat: {
     title: '深蹲', view: 'oblique', maxFlexion: 90, ankleAtBottom: 31, pelvisAtBottom: 12,
     description: '觀察下蹲與起身時，髖、膝、踝如何一起改變角度。可從前側看膝內移，從側面看小腿前傾。',

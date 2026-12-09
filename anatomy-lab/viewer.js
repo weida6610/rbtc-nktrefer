@@ -3,6 +3,8 @@ import { ligaments as ligamentIds, motion, structures, pose } from './data/kinem
 import { chainLandmarks, chainPose, chainStructures, hipRestraintCase } from './data/lower-chain.js';
 import { pelvisTissues } from './data/pelvis-model.js';
 import { kneeTopics } from './data/knee-soft-tissues.js';
+import { ankleTissues, spineFrames, spineTissues, spin, pivoted } from './data/regional-kinematics.js';
+import { stanceAdjustment } from './data/motion-cases.js';
 import { ankleCenter as ankleWorld, hipCenter as hipAtNeutral, fitSharedPelvis, reflectPoint, reflectRotation, supportKneeAt } from './data/bilateral-stance.js';
 
 const vec = coordinates => new THREE.Vector3(...coordinates);
@@ -183,6 +185,7 @@ function chainGroup(model, scene, id, meshIds) {
     if (!original?.isMesh) throw new Error('Chain GLB mesh missing: ' + meshId);
     const mesh = new THREE.Mesh(original.geometry, material(chainStructures[id].color));
     mesh.userData.structure = id;
+    mesh.userData.fixedContact = id === 'foot' && meshId.startsWith('phalanx_');
     mesh.userData.baseColor = mesh.material.color.clone();
     group.add(mesh);
   }
@@ -278,24 +281,53 @@ function makeRig(model, pane, isChain = false, side = null) {
   return { scene, femur, tibia, patella, groups, ligaments, labels, pane, glideArrow, biasArrow, spinGuide, sideGuide, patellaGuide, fibulaGuide, spinTips: [left, right], isChain, side };
 }
 
-function makeStance(model, pane) {
+function makeStance(model, pane, caseRegion, spineModel) {
   const scene = litScene();
   addGround(scene);
   const pelvis = chainGroup(model, scene, 'pelvis', pelvisMeshes);
   const legs = ['left', 'right'].map(side => makeRig(model, pane, true, side));
   scene.add(...legs.map(leg => leg.scene));
-  const hipTissues = legs.flatMap(leg => ['iliofemoral', 'pubofemoral'].map(id => {
-    const spec = pelvisTissues[id];
-    const mirrored = anchor => anchor.bone === 'pelvis_right' && leg.side === 'left' ?
-      { ...anchor, point: reflectPoint(vec(anchor.point)).toArray() } : anchor;
-    const bundle = source => ({ ...source, start: mirrored(source.start), end: mirrored(source.end) });
-    const shape = makeLigament(id, scene, { ...bundle(spec), fibers: spec.fibers?.map(bundle) });
-    for (const { mesh } of shape.ribbons) mesh.visible = false;
-    return { id, leg, shape };
-  }));
+
+  const sacrum = new THREE.Group();
+  sacrum.add(pelvis.children.find(child => child.geometry === model.getObjectByName('sacrum').geometry));
+  pelvis.add(sacrum);
+  const rightHip = pelvis.children.find(child => child.geometry === model.getObjectByName('pelvis_right').geometry);
+  const leftHip = pelvis.children.find(child => child.geometry === model.getObjectByName('pelvis_left').geometry);
+  const spine = {};
+  if (spineModel) {
+    for (const { name, geometry } of spineModel.children) {
+      if (name === 'sacrum' || (caseRegion === 'hip' && name !== 'L5')) continue;
+      const bone = new THREE.Mesh(geometry, material(0xe7d6b7));
+      bone.userData.baseColor = bone.material.color.clone();
+      spine[name] = bone;
+      pelvis.add(bone);
+    }
+  }
+
+  const tissues = legs.flatMap(leg => {
+    const topicSpecs = caseRegion === 'ankle' ? ankleTissues : caseRegion === 'spine' ? spineTissues(leg.side)
+      : caseRegion === 'hip' ? pelvisTissues : Object.fromEntries(
+        ['iliofemoral', 'pubofemoral'].map(id => [id, pelvisTissues[id]]));
+    const reflect = anchor => leg.side === 'left' && anchor.bone !== 'femur'
+      ? { ...anchor, point: reflectPoint(vec(anchor.point)).toArray() } : anchor;
+    const adapt = spec => spec.start && spec.end ? { ...spec, start: reflect(spec.start), end: reflect(spec.end) } : spec;
+    const groups = caseRegion === 'ankle' ? leg.groups : caseRegion === 'spine' ? spine : {
+      femur: leg.femur, pelvis_right: leg.side === 'left' ? leftHip : rightHip,
+      pelvis_left: leg.side === 'left' ? rightHip : leftHip, sacrum, lumbar: spine.L5,
+    };
+    return Object.entries(topicSpecs).map(([id, spec]) => {
+      const authored = caseRegion === 'ankle' || caseRegion === 'spine' ? spec :
+        { ...adapt(spec), fibers: spec.fibers?.map(adapt) };
+      // Ankles are transformed by the mirrored leg; their ribbons belong in that local frame.
+      const shape = makeLigament(id, caseRegion === 'ankle' ? leg.scene : scene, authored);
+      for (const { mesh } of shape.ribbons) mesh.visible = false;
+      for (const marker of shape.markers) marker.visible = false;
+      return { id, leg, shape, groups };
+    });
+  });
   const pelvisLabels = { scene, groups: { pelvis }, ligaments: {},
     labels: [anatomyLabel(pane, 'pelvis', chainStructures.pelvis)] };
-  return { scene, pelvis, legs, hipTissues, labelRigs: [...legs, pelvisLabels], pane };
+  return { scene, pelvis, sacrum, spine, legs, tissues, rightHip, leftHip, labelRigs: [...legs, pelvisLabels], pane };
 }
 
 const transform = new THREE.Matrix4();
@@ -359,7 +391,27 @@ function applyPose(rig, frame, chain, linked) {
     ankleRotation.setFromAxisAngle(anterior, deg(-linked.shankLean))
       .multiply(tilt.setFromAxisAngle(lateralAxis, deg(linked.ankleDorsi)))
       .multiply(axialRotation.setFromAxisAngle(upAxis, deg(linked.shankTurn)));
-    ankleShift.copy(ankleWorld).sub(displacement.copy(ankleWorld).applyQuaternion(ankleRotation));
+    rig.activeAnkle ??= ankleWorld.clone();
+    rig.activeAnkle.copy(ankleWorld);
+    if (rig.side) {
+      const footRotation = spin(0, linked.heel ?? 0);
+      const footPose = pivoted(vec([0.025, -4.49, 0.92]), footRotation);
+      rig.activeAnkle.applyQuaternion(footRotation).add(footPose.position);
+      for (const name of ['talus', 'calcaneus', 'foot']) {
+        const segment = rig.groups[name];
+        segment.quaternion.copy(footRotation);
+        segment.position.copy(footPose.position);
+      }
+      rig.groups.talus.position.z += linked.talarGlide ?? 0;
+      const fixed = footRotation.clone().invert();
+      const fixedShift = footPose.position.clone().negate().applyQuaternion(fixed);
+      for (const mesh of rig.groups.foot.children) {
+        if (!mesh.userData.fixedContact) continue;
+        mesh.quaternion.copy(fixed);
+        mesh.position.copy(fixedShift);
+      }
+    }
+    ankleShift.copy(rig.activeAnkle).sub(displacement.copy(ankleWorld).applyQuaternion(ankleRotation));
     ankleTransform.compose(ankleShift, ankleRotation, scale);
     tibia.applyMatrix4(ankleTransform);
     femur.applyMatrix4(ankleTransform);
@@ -474,11 +526,11 @@ function measureLigaments(rig, visible) {
 
 function fitSupportLeg(rig, frame, hip, referenceHip) {
   const referenceKnee = rig.tibia.position.clone();
-  const knee = supportKneeAt(hip, referenceKnee, referenceHip);
+  const knee = supportKneeAt(hip, referenceKnee, referenceHip, rig.activeAnkle);
   const thighSwing = new THREE.Quaternion().setFromUnitVectors(referenceHip.clone().sub(referenceKnee).normalize(),
     hip.clone().sub(knee).normalize());
-  const shinSwing = new THREE.Quaternion().setFromUnitVectors(referenceKnee.clone().sub(ankleWorld).normalize(),
-    knee.clone().sub(ankleWorld).normalize());
+  const shinSwing = new THREE.Quaternion().setFromUnitVectors(referenceKnee.clone().sub(rig.activeAnkle).normalize(),
+    knee.clone().sub(rig.activeAnkle).normalize());
   rig.femur.position.sub(referenceKnee).applyQuaternion(thighSwing).add(knee);
   rig.femur.quaternion.premultiply(thighSwing);
   rig.tibia.position.copy(knee);
@@ -513,19 +565,52 @@ function applyHipChallenge(rig, frame) {
     legRotation = tilt.setFromAxisAngle(anterior, deg(-hipResponse));
   }
   for (const bone of [rig.tibia, rig.femur]) {
-    bone.position.sub(ankleWorld).applyQuaternion(legRotation).add(ankleWorld);
+    bone.position.sub(rig.activeAnkle).applyQuaternion(legRotation).add(rig.activeAnkle);
     bone.quaternion.premultiply(legRotation);
   }
   readLegMotion(rig, frame);
 }
 
-function showStanceHipTissues(stance, state) {
-  const selected = hipRestraintCase(state) ? state.chainDemo : null;
-  for (const { id, leg, shape } of stance.hipTissues) {
+function showStanceTissues(stance, state) {
+  const selected = state.motionCase?.topic ?? (hipRestraintCase(state) ? state.chainDemo : null);
+  for (const { id, leg, shape, groups } of stance.tissues) {
     const visible = id === selected && leg.side === state.side;
-    for (const { mesh } of shape.ribbons) mesh.visible = visible;
+    for (const { mesh } of shape.ribbons) {
+      mesh.visible = visible;
+      mesh.renderOrder = 5;
+    }
     for (const marker of shape.markers) marker.visible = visible && state.attachments;
-    if (visible) shape.update({ groups: { pelvis_right: stance.pelvis, femur: leg.femur } });
+    if (!visible) continue;
+    if (state.motionCase?.region === 'ankle' && leg.side === 'left') {
+      // Evaluate anchors in authoring coordinates, then mirror the complete mesh once.
+      leg.scene.scale.x = 1;
+      leg.scene.position.x = 0;
+      leg.scene.updateMatrixWorld(true);
+      shape.update({ groups });
+      leg.scene.scale.x = -1;
+      leg.scene.position.x = 2 * chainLandmarks.pelvisMidline;
+      leg.scene.updateMatrixWorld(true);
+    } else {
+      shape.update({ groups });
+    }
+  }
+}
+
+function shapeStanceTorso(stance, state, linked) {
+  if (!state.motionCase) return;
+  const pivot = vec([0.74, 5.02, -0.36]);
+  const sacrum = pivoted(pivot, spin(0, linked.sacral ?? 0));
+  stance.sacrum.position.copy(sacrum.position);
+  stance.sacrum.quaternion.copy(sacrum.rotation);
+  stance.rightHip.position.y = state.side === 'right' ? (linked.ring ?? 0) * 0.009 : 0;
+  stance.leftHip.position.y = state.side === 'left' ? (linked.ring ?? 0) * 0.009 : 0;
+  const frames = spineFrames({ ...(linked.spine ?? {
+    flex: state.motionCase.region === 'hip' ? 8 * state.motionCase.phase : 0,
+    bend: linked.lumbar ?? 0, twist: (linked.lumbar ?? 0) * 0.38,
+  }), side: state.side });
+  for (const [id, bone] of Object.entries(stance.spine)) {
+    bone.position.copy(frames[id].position);
+    bone.quaternion.copy(frames[id].rotation);
   }
 }
 
@@ -537,7 +622,7 @@ function solveStance(stance, frames, state) {
   const supportFrame = frames[1 - driverIndex];
   let reference;
   if (state.activeRestraint || hipRestraintCase(state)) {
-    const normal = { ...pose(state, 'Normal'), linked: chainPose(state, 'Normal') };
+    const normal = { ...pose(state.motionCase ? { ...state, activeRestraint: null } : state, 'Normal'), linked: stanceLink(state, 'Normal') };
     applyPose(driver, normal, 'CKC', normal.linked);
     applyHipChallenge(driver, normal);
     reference = measureLigaments(driver, state.visible);
@@ -550,15 +635,16 @@ function solveStance(stance, frames, state) {
   // In movement presets, the unaltered support leg supplies the length reference.
   reference ??= measureLigaments(support, state.visible);
   const supportHip = hipPosition(support);
-  const reach = support.tibia.position.distanceTo(supportHip) + support.tibia.position.distanceTo(ankleWorld);
+  const reach = support.tibia.position.distanceTo(supportHip) + support.tibia.position.distanceTo(support.activeAnkle);
   const driverMotion = frames[driverIndex].linked;
-  const pelvis = fitSharedPelvis(leftDrives, hipPosition(driver), pelvisRotation(driverMotion), reach);
+  const pelvis = fitSharedPelvis(leftDrives, hipPosition(driver), pelvisRotation(driverMotion), reach, support.activeAnkle);
   if (pelvis.supportHip.distanceToSquared(supportHip) > 1e-10) {
     fitSupportLeg(support, supportFrame, pelvis.supportHip, supportHip);
     applyVisibility(support, state, supportFrame);
   }
   stance.pelvis.position.copy(pelvis.position);
   stance.pelvis.quaternion.copy(pelvis.rotation);
+  shapeStanceTorso(stance, state, driverMotion);
   showStructure('pelvis', stance.pelvis, state);
   const lengths = stance.legs.map((rig, index) => {
     readHip(rig, frames[index].linked, rig.side === 'left' ? reflectRotation(pelvis.rotation) : pelvis.rotation);
@@ -570,8 +656,21 @@ function solveStance(stance, frames, state) {
     return value;
   });
   stance.scene.updateMatrixWorld(true);
-  showStanceHipTissues(stance, state);
+  showStanceTissues(stance, state);
   return { lengths, reference, pelvis };
+}
+
+function stanceLink(state, mode, side = state.side) {
+  const base = chainPose(state, mode);
+  const context = state.motionCase;
+  if (!context) return base;
+  const link = stanceAdjustment(context.region, context.topic, state.stanceTask, context.phase,
+    side === state.side && mode !== 'Normal' ? context.mode : 'normal');
+  return {
+    ...base, ankleDorsi: base.ankleDorsi + link.ankle, shankLean: link.lean, shankTurn: link.turn,
+    pelvisPitch: base.pelvisPitch + link.pitch, pelvisDrop: link.drop, pelvisTurn: link.pelvisTurn,
+    ...link,
+  };
 }
 
 function updateLabels(rigs, camera, rect, state) {
@@ -660,8 +759,12 @@ export async function createViewer(stage, panes, getState, onMetrics, onPick) {
 
   async function showModel(name) {
     if (name === 'chain' && !chainRigs) {
-      pendingChain ??= loadModel('right-chain.glb').then(chainModel => {
-        stance = makeStance(chainModel, panes[0]);
+      const region = getState().motionCase?.region;
+      pendingChain ??= Promise.all([
+        loadModel('right-chain.glb'),
+        region === 'spine' || region === 'hip' ? loadModel('spine.glb') : null,
+      ]).then(([chainModel, spineModel]) => {
+        stance = makeStance(chainModel, panes[0], region, spineModel);
         chainRigs = panes.map(pane => makeRig(chainModel, pane, true));
       }).finally(() => { pendingChain = undefined; });
       await pendingChain;
@@ -687,7 +790,10 @@ export async function createViewer(stage, panes, getState, onMetrics, onPick) {
     const chain = rigs[0].isChain;
     const bilateral = chain && getState().bilateral;
     const fibularFocus = !chain && kneeTopics[getState().topic]?.group === 'tibiofibular';
-    if (chain) controls.target.set(bilateral ? chainLandmarks.pelvisMidline : 0.38, 0.33, 0.03);
+    if (chain) {
+      const spine = getState().motionCase?.region === 'spine';
+      controls.target.set(bilateral ? chainLandmarks.pelvisMidline : 0.38, spine ? 1.25 : 0.33, 0.03);
+    }
     else if (fibularFocus) controls.target.set(-0.24, -0.32, -0.06);
     else controls.target.set(0, -0.075, -0.035);
     camera.position.copy(vec(views[view] ?? views.oblique).normalize().multiplyScalar(chain ? 24 : 6).add(controls.target));
@@ -738,7 +844,8 @@ export async function createViewer(stage, panes, getState, onMetrics, onPick) {
   });
 
   function setProjection(rect) {
-    const height = rigs[0].isChain ? Math.max(5.85, 3.05 * rect.height / rect.width) : Math.max(1.42, 0.74 * rect.height / rect.width);
+    const spine = getState().motionCase?.region === 'spine';
+    const height = rigs[0].isChain ? Math.max(spine ? 6.65 : 5.85, 3.05 * rect.height / rect.width) : Math.max(1.42, 0.74 * rect.height / rect.width);
     const width = height * rect.width / rect.height;
     Object.assign(camera, { left: -width, right: width, top: height, bottom: -height });
     camera.updateProjectionMatrix();
@@ -758,8 +865,9 @@ export async function createViewer(stage, panes, getState, onMetrics, onPick) {
   }
 
   function draw() {
+    if (stage.hidden || document.hidden) return;
     controls.update();
-    if (!dirty || document.hidden) return;
+    if (!dirty) return;
     dirty = false;
     const state = getState();
     const chain = rigs[0].isChain ? 'CKC' : state.chain;
@@ -784,7 +892,7 @@ export async function createViewer(stage, panes, getState, onMetrics, onPick) {
         const supportState = bilateral && side !== state.side && state.activeRestraint ?
           { ...poseState, activeRestraint: null } : poseState;
         const frame = { ...pose(supportState, mode), mode, side };
-        if (rigs[0].isChain) frame.linked = chainPose(state, mode);
+        if (rigs[0].isChain) frame.linked = stanceLink(state, mode, side);
         return frame;
       });
       const viewState = chain === state.chain ? state : { ...state, chain };
@@ -835,7 +943,8 @@ export async function createViewer(stage, panes, getState, onMetrics, onPick) {
     renderer.setScissorTest(true);
     if (bilateral) {
       panes[1].hidden = true;
-      stance.pane.querySelector('.pane-title').textContent = '雙足固定 · CKC';
+      stance.pane.querySelector('.pane-title').textContent =
+        state.stanceTask === 'calfRaise' ? '雙前足接觸 · CKC' : '雙足固定 · CKC';
       renderPane(stance.scene, stance.pane, stance.labelRigs, bounds, state);
     } else {
       rigs.forEach((rig, index) => {

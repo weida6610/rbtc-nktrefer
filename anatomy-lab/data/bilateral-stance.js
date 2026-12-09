@@ -16,11 +16,11 @@ export function reflectRotation(rotation) {
   return new Quaternion(rotation.x, -rotation.y, -rotation.z, rotation.w);
 }
 
-export function fitSharedPelvis(leftDrives, driverHip, desiredRotation, supportReach) {
+export function fitSharedPelvis(leftDrives, driverHip, desiredRotation, supportReach, supportAnkle = ankleCenter) {
   const driverSocket = leftDrives ? leftHip : hipCenter;
   const supportSocket = leftDrives ? hipCenter : leftHip;
   const worldDriverHip = leftDrives ? reflectPoint(driverHip) : driverHip;
-  const worldSupportAnkle = leftDrives ? ankleCenter : reflectPoint(ankleCenter);
+  const worldSupportAnkle = leftDrives ? supportAnkle : reflectPoint(supportAnkle);
   const rotation = leftDrives ? reflectRotation(desiredRotation) : desiredRotation.clone();
   const across = supportSocket.clone().sub(driverSocket).applyQuaternion(rotation);
   const hipWidth = across.length();
@@ -57,16 +57,16 @@ export function fitSharedPelvis(leftDrives, driverHip, desiredRotation, supportR
   };
 }
 
-export function supportKneeAt(hip, referenceKnee, referenceHip) {
-  const shin = referenceKnee.clone().sub(ankleCenter);
+export function supportKneeAt(hip, referenceKnee, referenceHip, ankle = ankleCenter) {
+  const shin = referenceKnee.clone().sub(ankle);
   const shinLength = shin.length();
   const thighLength = referenceHip.distanceTo(referenceKnee);
-  const reach = hip.clone().sub(ankleCenter);
+  const reach = hip.clone().sub(ankle);
   const distance = reach.length();
   reach.divideScalar(distance);
   // Choose the forward knee solution consistently, including at full extension.
   const bend = new Vector3(0, 0, 1).addScaledVector(reach, -reach.z).normalize();
   const along = (shinLength ** 2 - thighLength ** 2 + distance ** 2) / (2 * distance);
   const height = Math.sqrt(Math.max(0, shinLength ** 2 - along ** 2));
-  return ankleCenter.clone().addScaledVector(reach, along).addScaledVector(bend, height);
+  return ankle.clone().addScaledVector(reach, along).addScaledVector(bend, height);
 }

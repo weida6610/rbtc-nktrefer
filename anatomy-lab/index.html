@@ -3,248 +3,128 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="以互動 3D 模型學習脛股、髕股、近端脛腓關節及下肢連動。">
+  <meta name="description" content="RBTC 韌帶分類樹、局部運動與雙側動作比較。">
   <meta name="theme-color" content="#1f3d46">
-  <title>膝關節｜RBTC Dynamic Anatomy Lab</title>
   <link rel="icon" href="data:,">
+  <title>RBTC Dynamic Anatomy Lab</title>
   <link rel="stylesheet" href="./styles.css">
-  <script type="module" src="./app.js"></script>
+  <link rel="stylesheet" href="./pelvis.css">
+  <link rel="stylesheet" href="./motion.css">
+  <script type="module" src="./motion.js"></script>
 </head>
 <body>
   <header class="masthead">
     <div class="wrap brand-row">
-      <a class="brand" href="./" aria-label="RBTC Dynamic Anatomy Lab 首頁">
+      <a class="brand" href="./" aria-label="RBTC Dynamic Anatomy Lab">
         <span class="brand-mark">R</span><span><strong>RBTC</strong><small>Dynamic Anatomy Lab</small></span>
       </a>
-      <a class="index-link" href="https://nkt-refer.rbtctw.com/ligament-reference.html" data-index-link>韌帶檢測索引 <span aria-hidden="true">↗</span></a>
+      <a class="index-link" href="https://nkt-refer.rbtctw.com/ligament-reference.html">nkt-refer 韌帶索引</a>
     </div>
   </header>
   <nav class="flow" aria-label="解剖區域">
-    <div class="wrap region-links">
-      <a href="./" aria-current="page">膝部與下肢連動</a>
-      <a href="./pelvis.html">骨盆與髖部</a>
-      <a href="./upper.html">肩、肘與腕</a>
-    </div>
-  </nav>
-  <nav class="flow" id="knee-workflow" aria-label="學習流程">
-    <div class="wrap workflow" id="workflow">
-      <button type="button" data-step="Anatomy" aria-pressed="true">Anatomy <span>解剖</span></button>
-      <button type="button" data-step="Kinematics" aria-pressed="false">Kinematics <span>運動學</span></button>
-      <button type="button" data-step="Dysfunction" aria-pressed="false">Dysfunction <span>異常動態</span></button>
-      <button type="button" data-step="NKT" aria-pressed="false">NKT <span>檢測</span></button>
-      <button type="button" data-step="Correction" aria-pressed="false">Correction <span>修正</span></button>
-      <button type="button" data-step="Training" aria-pressed="false">Training <span>訓練</span></button>
-    </div>
+    <div class="wrap region-links" id="motion-regions"></div>
   </nav>
   <main class="wrap">
     <div class="intro">
       <div>
-        <p class="overline">KNEE JOINT <span aria-hidden="true">/</span> LOWER LIMB</p>
-        <h1 id="lesson-title">右膝關節</h1>
-        <p id="lesson-summary">從 RBTC 課堂索引探索九個膝部條目。</p>
-      </div>
-      <div class="topic-picker">
-        <div class="seg topics" id="topics" aria-label="選擇脛股關節主題">
-        <button type="button" data-topic="normal" aria-pressed="true">Normal Knee</button>
-        <button type="button" data-topic="ACL" aria-pressed="false">ACL</button>
-        <button type="button" data-topic="PCL" aria-pressed="false">PCL</button>
-        <button type="button" data-topic="MCL" aria-pressed="false">MCL</button>
-        <button type="button" data-topic="LCL" aria-pressed="false">LCL</button>
-        </div>
-        <label class="sr-only" for="soft-topic">其他膝部韌帶與支持帶</label>
-        <select id="soft-topic" aria-label="其他膝部韌帶與支持帶"></select>
+        <h1 id="motion-title">韌帶動態模組</h1>
+        <p>選一條韌帶，從局部動作看到雙側連動。</p>
       </div>
     </div>
-    <div class="lab-grid">
-      <details class="card knee-tree" id="knee-tree">
-        <summary class="tree-heading"><span>膝部分類樹</span></summary>
-        <div class="tree-panel">
-          <div class="seg full" aria-label="分類方式">
-            <button type="button" data-tree-mode="structure" aria-pressed="true">課堂條目</button>
-            <button type="button" data-tree-mode="movement" aria-pressed="false">動作觀察</button>
+    <div class="motion-grid">
+      <aside class="card motion-topics" aria-labelledby="topics-title">
+        <h2 id="topics-title">韌帶分類樹</h2>
+        <div id="motion-topics"></div>
+      </aside>
+      <section id="viewer" class="viewer card motion-viewer" aria-label="韌帶 3D 檢視器">
+        <header class="viewer-head motion-head">
+          <div>
+            <strong id="motion-structure"></strong>
+            <span class="model-side" id="motion-side-label"></span>
           </div>
-          <label class="sr-only" for="tree-search">搜尋膝部分類</label>
-          <input id="tree-search" type="search" autocomplete="off" placeholder="搜尋屈曲、外翻、腓骨…">
-          <div class="tree-tools">
-            <span id="tree-message" class="fine" role="status"></span>
-            <div>
-              <button type="button" class="tree-text-button" data-expand-tree="open">展開</button>
-              <button type="button" class="tree-text-button" data-expand-tree="close">收合</button>
-            </div>
-          </div>
-          <nav class="tree-branches" id="tree-branches" aria-label="膝部分類"></nav>
-          <div class="tree-detail" id="tree-detail" aria-live="polite"></div>
-        </div>
-      </details>
-      <section class="viewer card" id="viewer" aria-label="右膝 3D 檢視器">
-        <header class="viewer-head">
-          <div><strong>3D 解剖檢視器</strong><span class="model-side" id="model-side-label">右側</span></div>
-          <div class="view-controls">
-            <button type="button" id="reset-view" title="重設視角"><span aria-hidden="true">↺</span> 重設視角</button>
-            <button type="button" id="fullscreen"><span aria-hidden="true">⛶</span> 全螢幕</button>
+          <div class="seg" id="motion-sides" role="group" aria-label="套用側">
+            <button type="button" data-side="left" aria-pressed="false">左側</button>
+            <button type="button" data-side="right" aria-pressed="true">右側</button>
           </div>
         </header>
-        <div class="model-bar">
-          <div class="seg" id="side-switch" role="group" aria-label="選擇左右腳">
-            <button type="button" data-side="left" aria-pressed="false">左腳</button>
-            <button type="button" data-side="right" aria-pressed="true">右腳</button>
+        <div class="motion-toolbar">
+          <div class="seg motion-switch" id="motion-panels" role="group" aria-label="動態模組">
+            <button type="button" data-panel="local" aria-pressed="true">韌帶動作</button>
+            <button type="button" data-panel="functional" aria-pressed="false">Dysfunction Motion</button>
           </div>
-          <div class="seg" id="model-view" aria-label="模型視圖">
-            <button type="button" data-model="knee" aria-pressed="true">膝部近景</button>
-            <button type="button" data-model="chain" aria-pressed="false" disabled>下肢連動</button>
-          </div>
-          <button type="button" class="text-button" id="bilateral" aria-pressed="false" aria-controls="stage" disabled>雙腳承重</button>
-          <span id="model-note" class="fine">右膝 · 三個關節區域</span>
+          <label class="sr-only" for="motion-demo">選擇動作</label>
+          <select id="motion-demo"></select>
         </div>
-        <div class="stance-task-bar" id="stance-task-panel" hidden>
-          <div class="seg" id="stance-tasks" role="group" aria-label="雙腳動作">
-            <button type="button" data-task="free" aria-pressed="true">屈伸</button>
-            <button type="button" data-task="squat" aria-pressed="false">深蹲</button>
-            <button type="button" data-task="hinge" aria-pressed="false">硬舉髖鉸鏈</button>
+        <div id="motion-modes" class="seg motion-modes" role="group" aria-label="動作狀態" hidden></div>
+        <div class="stage pelvis-stage motion-stage-wrap">
+          <div class="stage motion-stage" id="motion-local-stage">
+            <div class="panes motion-panes" id="motion-local-panes">
+              <div class="pane"><span class="pane-title sr-only"></span></div>
+              <div class="pane" hidden><span class="pane-title sr-only"></span></div>
+            </div>
           </div>
-          <div class="seg" id="hip-restraints" role="group" aria-label="髖韌帶限制狀態" hidden>
-            <button type="button" data-restraint="low" aria-pressed="true">限制不足</button>
-            <button type="button" data-restraint="high" aria-pressed="false">限制過度</button>
+          <div class="stage motion-stage" id="motion-functional-stage" hidden>
+            <div class="panes motion-panes" id="motion-functional-panes">
+              <div class="pane"><span class="pane-title sr-only"></span></div>
+              <div class="pane" hidden><span class="pane-title sr-only"></span></div>
+            </div>
           </div>
-        </div>
-        <div class="stage" id="stage">
-          <div class="panes">
-            <div class="pane"><span class="pane-title">正常</span></div>
-            <div class="pane" hidden><span class="pane-title">異常</span></div>
-          </div>
-          <div class="viewer-status" id="viewer-status" role="status">載入膝部 3D 模型…</div>
+          <div id="motion-status" class="viewer-status" role="status">載入 3D 模型…</div>
         </div>
         <div class="camera-bar">
-          <div class="camera-buttons" id="views" aria-label="解剖視角">
+          <div class="camera-buttons" id="motion-views" role="group" aria-label="視角">
+            <button type="button" data-view="oblique" aria-pressed="true">斜側</button>
             <button type="button" data-view="anterior" aria-pressed="false">前側</button>
             <button type="button" data-view="posterior" aria-pressed="false">後側</button>
-            <button type="button" data-view="medial" aria-pressed="false">內側</button>
             <button type="button" data-view="lateral" aria-pressed="false">外側</button>
           </div>
-          <span id="guide-legend" hidden><b>青</b> 滑動 · <b>金</b> 位移偏差 · <b>紫</b> 旋轉 · <b>橘</b> 內外翻 <span id="local-guide-legend" hidden></span></span>
-          <span class="gesture-desktop">拖曳旋轉 · 滾輪縮放 · 右鍵平移</span>
-          <span class="gesture-mobile">單指旋轉 · 雙指縮放／平移</span>
+          <label class="check"><input type="checkbox" id="motion-markers" checked> 附著點</label>
         </div>
         <div class="timeline">
-          <button type="button" class="primary play" id="play" aria-pressed="false"><span aria-hidden="true">▶</span> 播放</button>
-          <label class="timeline-progress" for="progress"><span><span id="progress-label">動作進度</span> <output id="progress-readout">0%</output></span><input id="progress" type="range" min="0" max="100" value="0" step="0.1"></label>
-          <label class="speed-label"><span class="sr-only">播放速度</span><select id="speed" aria-label="播放速度">
-            <option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option>
-          </select></label>
-          <label class="check"><input id="loop" type="checkbox" checked> 循環</label>
+          <button type="button" class="primary play" id="motion-play" disabled>▶ 播放</button>
+          <label class="timeline-progress" for="motion-progress"><span>動作進度 <output id="motion-progress-value">0%</output></span>
+            <input type="range" id="motion-progress" min="0" max="100" value="0">
+          </label>
         </div>
       </section>
-      <aside class="control card" aria-label="模型與動作控制">
-        <div class="control-head"><h2>動作設定</h2><button type="button" class="text-button" id="neutral">恢復中立位</button></div>
-        <div class="control-permanent">
-          <section class="chain-panel" id="chain-panel" hidden>
-            <p class="fine" id="stance-task-note" hidden></p>
-            <label for="chain-demo" id="chain-demo-label">承重示範</label>
-            <select id="chain-demo"></select>
-            <p class="fine" id="chain-description"></p>
-            <p class="fine" id="chain-model-note">膝內移描述整體位置。膝外翻使用股骨與脛骨的相對角度。各段可獨立調整。</p>
-            <details>
-              <summary>微調足踝、脛骨與骨盆</summary>
-              <div id="chain-sliders"></div>
-            </details>
-          </section>
-          <fieldset>
-            <legend>動力鏈</legend>
-            <div class="seg full" id="chains">
-              <button type="button" data-chain="OKC" aria-pressed="true">OKC <small>開放鏈</small></button>
-              <button type="button" data-chain="CKC" aria-pressed="false">CKC <small>閉鎖鏈</small></button>
-            </div>
-          </fieldset>
-          <fieldset>
-            <legend>播放方向</legend>
-            <div class="seg full" id="directions">
-              <button type="button" data-direction="flexion" aria-pressed="true">屈曲 Flexion</button>
-              <button type="button" data-direction="extension" aria-pressed="false">伸展 Extension</button>
-            </div>
-          </fieldset>
-          <div class="slider">
-            <label for="angle"><span id="angle-label">膝屈曲</span> <output id="angle-readout">22°</output></label>
-            <input id="angle" type="range" min="0" max="105" step="1" value="22">
-            <div class="range-axis"><span>伸直 0°</span><span id="angle-limit">105°</span></div>
-          </div>
-          <section class="local-panel" id="local-panel" hidden>
-            <h3 id="local-title"></h3>
-            <div id="local-sliders"></div>
-            <p class="fine" id="local-note"></p>
-          </section>
-          <div class="slider">
-            <label for="ap">脛骨前後位移 <output id="ap-readout">0</output></label>
-            <input id="ap" type="range" min="-100" max="100" step="1" value="0">
-            <div class="range-axis"><span>後移</span><span>示意值</span><span>前移</span></div>
-          </div>
-          <div class="slider">
-            <label for="rotation">脛骨 IR／ER <output id="rotation-readout">0</output></label>
-            <input id="rotation" type="range" min="-100" max="100" step="1" value="0">
-            <div class="range-axis"><span>外旋 ER</span><span>示意值</span><span>內旋 IR</span></div>
-          </div>
-          <div class="slider">
-            <label for="coronal">膝內翻／外翻 <output id="coronal-readout">0</output></label>
-            <input id="coronal" type="range" min="-100" max="100" step="1" value="0">
-            <div class="range-axis"><span>內翻 Varus</span><span>示意值</span><span>外翻 Valgus</span></div>
-          </div>
-          <section class="compare-settings" id="compare-settings" hidden>
-            <label for="scenario" id="scenario-label">韌帶限制與動作情境</label>
-            <select id="scenario"></select>
-            <p class="fine" id="restraint-note" hidden>以同一觀察方向比較活動幅度。數值是教學模型的幾何示意。</p>
-            <div id="mode-settings">
-              <div class="seg full modes" id="modes" aria-label="比較模式">
-                <button type="button" data-mode="Normal" aria-pressed="true">Normal</button>
-                <button type="button" data-mode="Dysfunction" aria-pressed="false">Dysfunction</button>
-                <button type="button" data-mode="Correction" aria-pressed="false">Correction</button>
-              </div>
-            </div>
-            <div class="check-row" id="pose-compare-settings">
-              <label class="check"><input type="checkbox" id="compare"> 同步並排</label>
-              <label class="check" id="hyper-row" hidden><input type="checkbox" id="hyper"> 過伸示意</label>
-            </div>
-          </section>
-        </div>
-        <details class="layers" id="layers">
-          <summary>解剖圖層</summary>
-          <div class="layers-inner">
-            <button type="button" class="text-button" id="show-all-ligaments">顯示全部韌帶與支持帶</button>
-            <div id="structure-list"></div>
-            <label class="slider opacity" for="bone-opacity"><span>骨骼不透明度</span><output id="bone-opacity-readout">100%</output>
-              <input type="range" min="12" max="100" value="100" id="bone-opacity"></label>
-            <div class="check-grid">
-              <label class="check"><input type="checkbox" id="bone-labels" checked> 骨骼名稱</label>
-              <label class="check"><input type="checkbox" id="ligament-labels" checked> 韌帶名稱</label>
-              <label class="check"><input type="checkbox" id="attachments"> 韌帶附著點</label>
-              <label class="check"><input type="checkbox" id="arrows"> 動作方向箭頭</label>
-              <label class="check"><input type="checkbox" id="length-colors"> 相對長度顏色</label>
-              <label class="check"><input type="checkbox" id="autoplay"> 切換情境時自動播放</label>
-            </div>
-          </div>
-        </details>
+      <aside class="card motion-details" aria-labelledby="motion-details-title">
+        <section aria-labelledby="motion-demo-title">
+          <h2 id="motion-demo-title">動作觀察</h2>
+          <p id="motion-chain" class="motion-chain" hidden></p>
+          <p id="motion-description"></p>
+          <p id="motion-response"></p>
+          <dl id="motion-metrics" class="info-list motion-metrics"></dl>
+          <label class="slider" for="motion-opacity">骨骼不透明度
+            <input type="range" id="motion-opacity" min="24" max="100" value="84">
+          </label>
+          <label class="check" id="motion-reference-label" hidden>
+            <input type="checkbox" id="motion-reference"> 顯示正常關節位置（藍點）
+          </label>
+        </section>
+        <section aria-labelledby="motion-details-title">
+          <h2 id="motion-details-title">nkt-refer 原文</h2>
+          <dl class="info-list motion-source" id="motion-source"></dl>
+          <p class="fine"><a id="motion-content-link" href="https://nkt-refer.rbtctw.com/ligament-reference.html">韌帶索引原頁</a></p>
+        </section>
       </aside>
-      <section class="card lesson" id="lesson" aria-labelledby="panel-title">
-        <header class="section-head">
-          <div><p class="overline" id="panel-kind">ANATOMY</p><h2 id="panel-title" tabindex="-1">解剖與附著點</h2></div>
-          <button type="button" class="text-button" id="next-step">下一步</button>
-        </header>
-        <div id="lesson-content"></div>
-      </section>
-      <aside class="card reading" id="reading" aria-label="目前姿勢與幾何長度">
-        <h2>目前姿勢</h2>
-        <div id="pose-reading"></div>
-        <div class="reading-legend" id="length-legend" hidden>
-          <span><i class="near"></i> 接近參照</span><span><i class="long"></i> 增加</span><span><i class="longer"></i> 明顯增加</span>
-        </div>
-        <p id="length-note" class="fine"></p>
-      </aside>
+      <div class="motion-guidance">
+        <section class="card" aria-labelledby="motion-kinesiology-title">
+          <h2 id="motion-kinesiology-title">肌動學</h2>
+          <p><strong id="motion-focus"></strong></p>
+          <p id="motion-cue"></p>
+        </section>
+        <section class="card" aria-labelledby="motion-training-title">
+          <h2 id="motion-training-title">訓練策略</h2>
+          <p id="motion-training"></p>
+        </section>
+      </div>
     </div>
     <details class="references">
       <summary>參考文獻與模型授權</summary>
-      <ul id="sources"></ul>
-      <p>BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International.</p>
-      <p><a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html">官方模型下載</a> · <a href="https://dbarchive.biosciencedbc.jp/update_histories/180">授權更新</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · <a href="./model-credits.md">模型修改紀錄</a></p>
+      <ul id="motion-sources"></ul>
+      <p>骨骼模型使用 BodyParts3D（CC BY 4.0）。<a href="./model-credits.md">模型來源與調整記錄</a></p>
     </details>
   </main>
-  <footer class="wrap page-foot">RBTC Dynamic Anatomy Lab · 膝部教學預覽</footer>
+  <footer class="wrap page-foot">RBTC Dynamic Anatomy Lab</footer>
 </body>
 </html>

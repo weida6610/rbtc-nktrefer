@@ -32,6 +32,12 @@ UPPER_BONES = {
         3327, 3322, 3325, 3326, 3323, 3303, 3306, 3292, 3304, 3198, 3193, 3196, 3197, 3194), 1)},
 }
 
+SPINE_BONES = {"sacrum": "FJ3393", "T12": "FJ3156", **{
+    f"L{i}": f"FJ{n}" for i, n in enumerate((3157, 3159, 3162, 3165, 3168), 1)
+}}
+ANKLE_BONES = {name: source for name, source in CHAIN_BONES.items()
+               if name not in ("femur", "patella", "pelvis_right", "pelvis_left", "sacrum")}
+
 
 def read_obj(source):
     points, faces = [], []
@@ -130,6 +136,8 @@ if __name__ == "__main__":
     model.add_argument("--chain", action="store_true", help="Export the full lower-limb model")
     model.add_argument("--pelvis", action="store_true", help="Export the pelvis, proximal femur and L5")
     model.add_argument("--upper", action="store_true", help="Export the thorax and the right upper limb")
+    model.add_argument("--ankle", action="store_true", help="Export the distal shin and foot")
+    model.add_argument("--spine", action="store_true", help="Export the T12-to-sacrum model in the lower-limb frame")
     args = parser.parse_args()
     with ZipFile(args.archive) as source_archive:
         if args.chain:
@@ -138,5 +146,9 @@ if __name__ == "__main__":
             write_glb(source_archive, args.output, PELVIS_BONES, {"femur": (650.0, True)})
         elif args.upper:
             write_glb(source_archive, args.output, UPPER_BONES, {}, (0, -80, 1200))
+        elif args.ankle:
+            write_glb(source_archive, args.output, ANKLE_BONES, {"tibia": (144.0, False), "fibula": (144.0, False)})
+        elif args.spine:
+            write_glb(source_archive, args.output, SPINE_BONES, {})
         else:
             write_glb(source_archive, args.output)

@@ -3,91 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="RBTC 骨盆髖前與髖後課堂條目的互動 3D 模型。">
-  <meta name="theme-color" content="#1f3d46">
-  <title>骨盆與髖部｜RBTC Dynamic Anatomy Lab</title>
-  <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./styles.css">
-  <link rel="stylesheet" href="./pelvis.css">
-  <script type="module" src="./pelvis.js"></script>
+  <title>髖前與髖後韌帶｜RBTC Dynamic Anatomy Lab</title>
+  <script type="module" src="./motion-legacy.js"></script>
 </head>
-<body>
-  <header class="masthead">
-    <div class="wrap brand-row">
-      <a class="brand" href="./" aria-label="RBTC Dynamic Anatomy Lab 首頁">
-        <span class="brand-mark">R</span><span><strong>RBTC</strong><small>Dynamic Anatomy Lab</small></span>
-      </a>
-      <a class="index-link" href="https://nkt-refer.rbtctw.com/ligament-reference.html">韌帶檢測索引 ↗</a>
-    </div>
-  </header>
-  <nav class="flow" aria-label="解剖區域">
-    <div class="wrap region-links">
-      <a href="./">膝部與下肢連動</a>
-      <a href="./pelvis.html" aria-current="page">骨盆與髖部</a>
-      <a href="./upper.html">肩、肘與腕</a>
-    </div>
-  </nav>
-  <main class="wrap">
-    <div class="intro">
-      <div>
-        <h1>骨盆與髖部</h1>
-        <p>選擇 nkt-refer 的髖前或髖後條目，查看附著點、課堂測試肌肉與對應動作。</p>
-      </div>
-    </div>
-    <div class="pelvis-grid">
-      <aside class="card pelvis-topics" aria-label="骨盆課堂條目">
-        <h2>課堂條目</h2>
-        <div id="pelvis-topics"></div>
-      </aside>
-      <section class="viewer card" id="pelvis-viewer" aria-label="骨盆 3D 檢視器">
-        <header class="viewer-head">
-          <div><strong id="pelvis-heading">骨盆 3D 檢視器</strong><span class="model-side" id="pelvis-side-label">右側</span></div>
-          <div class="seg" id="pelvis-sides" role="group" aria-label="選擇觀察側">
-            <button type="button" data-side="left" aria-pressed="false">左側</button>
-            <button type="button" data-side="right" aria-pressed="true">右側</button>
-          </div>
-        </header>
-        <div class="stage pelvis-stage" id="pelvis-stage">
-          <div class="viewer-status" id="pelvis-status" role="status">載入骨盆 3D 模型…</div>
-        </div>
-        <div class="camera-bar">
-          <div class="camera-buttons" id="pelvis-views" role="group" aria-label="骨盆視角">
-            <button type="button" data-view="anterior" aria-pressed="true">前側</button>
-            <button type="button" data-view="posterior" aria-pressed="false">後側</button>
-            <button type="button" data-view="lateral" aria-pressed="false">外側</button>
-          </div>
-          <label class="check"><input type="checkbox" id="pelvis-markers" checked> 附著點</label>
-        </div>
-        <div class="timeline">
-          <button type="button" class="primary play" id="pelvis-play" disabled>▶ 播放</button>
-          <label class="timeline-progress" for="pelvis-progress"><span>動作進度 <output id="pelvis-progress-value">0%</output></span>
-            <input type="range" id="pelvis-progress" min="0" max="100" value="0">
-          </label>
-        </div>
-      </section>
-      <aside class="card pelvis-controls" aria-label="骨盆動作與讀值">
-        <h2>動作示範</h2>
-        <label class="sr-only" for="pelvis-demo">選擇骨盆動作</label>
-        <select id="pelvis-demo"></select>
-        <p class="fine" id="pelvis-description"></p>
-        <label class="slider" for="pelvis-opacity">骨骼不透明度
-          <input type="range" id="pelvis-opacity" min="15" max="100" value="85">
-        </label>
-        <dl class="info-list" id="pelvis-readout"></dl>
-        <p class="fine">骨性附著點和動作幅度為教學示意。</p>
-        <a href="./?task=squat#viewer" id="pelvis-stance-link">在雙腳動作中看全下肢 ↗</a>
-      </aside>
-      <section class="card pelvis-lesson" aria-labelledby="pelvis-class-title">
-        <h2 id="pelvis-class-title">nkt-refer 課堂索引</h2>
-        <dl class="info-list" id="pelvis-class-data"></dl>
-      </section>
-    </div>
-    <details class="references">
-      <summary>參考文獻與模型授權</summary>
-      <ul id="pelvis-sources"></ul>
-      <p>BodyParts3D, © The Database Center for Life Science, CC BY 4.0.</p>
-    </details>
-  </main>
-  <footer class="wrap page-foot">RBTC Dynamic Anatomy Lab · 骨盆髖前與髖後</footer>
+<body data-motion-region="hip">
+  <a href="./?region=hip">開啟髖前與髖後韌帶</a>
 </body>
 </html>
