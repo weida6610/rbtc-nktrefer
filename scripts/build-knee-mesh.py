@@ -18,7 +18,9 @@ CHAIN_BONES = {
         (3310, 3192, 3319, 3300, 3189, 3320, 3301, 3190, 3321, 3302, 3191, 3324, 3305, 3195), 1)},
 }
 PIVOT = (-74, -75, 393)
-CUTS = {"femur": 505.3, "tibia": 249.3, "fibula": 249.3}
+CUTS = {"femur": (505.3, False), "tibia": (249.3, True), "fibula": (249.3, True)}
+PELVIS_BONES = {name: CHAIN_BONES[name] for name in ("femur", "pelvis_right", "pelvis_left", "sacrum")}
+PELVIS_BONES["lumbar"] = "FJ3168"
 
 
 def read_obj(source):
@@ -88,7 +90,7 @@ def write_glb(archive, output, bones=BONES, cuts=CUTS):
     for name, source_id in bones.items():
         member = next(path for path in archive.namelist() if path.endswith(f"/{source_id}.obj"))
         coords, faces = read_obj(archive.read(member).decode("utf-8"))
-        sections = crop(coords, faces, cuts[name], name != "femur") if name in cuts else [
+        sections = crop(coords, faces, *cuts[name]) if name in cuts else [
             [tuple(coords[index] for index in face) for face in faces]
         ]
         for label, triangles in zip([name, f"{name}_cut"], sections):
@@ -114,10 +116,14 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--chain", action="store_true", help="Export the full lower-limb model")
+    model = parser.add_mutually_exclusive_group()
+    model.add_argument("--chain", action="store_true", help="Export the full lower-limb model")
+    model.add_argument("--pelvis", action="store_true", help="Export the pelvis, proximal femur and L5")
     args = parser.parse_args()
     with ZipFile(args.archive) as source_archive:
         if args.chain:
             write_glb(source_archive, args.output, CHAIN_BONES, {})
+        elif args.pelvis:
+            write_glb(source_archive, args.output, PELVIS_BONES, {"femur": (650.0, True)})
         else:
             write_glb(source_archive, args.output)

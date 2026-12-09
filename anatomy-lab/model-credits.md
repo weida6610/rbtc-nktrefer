@@ -36,3 +36,9 @@ RBTC 依骨性標誌建立 ACL、PCL 的單束中心路徑、附著中心與半�
 - 髕腱將髕骨下極與脛骨粗隆的骨性標誌作為模型兩端。MPFL 使用股骨內側的骨性標誌與髕骨上內側端。 [髕腱解剖研究](https://pubmed.ncbi.nlm.nih.gov/11269580/) · [MPFL 附著回顧](https://pubmed.ncbi.nlm.nih.gov/27631645/)
 - 內側與外側髕骨支持帶使用少數代表纖維。外側部分纖維以接近髂脛束及股外側肌筋膜的標誌示意，相關筋膜隨所在骨段定位。 [內側支持帶解剖](https://pmc.ncbi.nlm.nih.gov/articles/PMC9676305/) · [外側支持帶解剖](https://pubmed.ncbi.nlm.nih.gov/7449213/)
 - 近端脛腓關節分別標示前、後側韌帶。代表束依脛骨與腓骨頭相應表面定位。模型目前放大顯示腓骨頭微動。 [近端脛腓韌帶 3D CT 研究](https://www.sciencedirect.com/science/article/pii/S0968016023001916)
+
+## 骨盆與髖部
+
+`pelvis.glb` 沿用同一 BodyParts3D 骨架的左右髖骨、薦骨及右股骨，另外加入 L5（FMA13076，`FJ3168.obj`）。股骨保留近端並補上裁切面。左股骨取自右股骨鏡像。使用 `scripts/build-knee-mesh.py /path/to/isa_BP3D_4.0_obj_99.zip anatomy-lab/assets/pelvis.glb --pelvis` 重建。
+
+髖前和髖後韌帶以骨性標誌上的代表束呈現。SI 模型呈現長、短後薦髂代表束，恥骨聯合以中央色帶標示。髖、腰薦及骨盆環的運動幅度採課堂示意值。 [髖關節囊韌帶研究](https://pmc.ncbi.nlm.nih.gov/articles/PMC4491667/) · [薦髂、薦結節與薦棘韌帶研究](https://pmc.ncbi.nlm.nih.gov/articles/PMC7041664/)

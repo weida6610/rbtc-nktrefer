@@ -35,6 +35,10 @@ h1, h2, h3, p { margin: 0; }
 .index-link:hover { text-decoration: underline; }
 .index-link span { margin-left: 3px; }
 .flow { background: var(--paper); border-bottom: 1px solid #dfe4df; overflow-x: auto; }
+.region-links { display: flex; gap: 20px; }
+.region-links a { display: inline-flex; align-items: center; min-height: 40px; padding-inline: 2px; border-bottom: 2px solid transparent; color: var(--muted); font-size: 13px; font-weight: 650; text-decoration: none; }
+.region-links a[aria-current=page] { border-color: #bb9241; color: var(--ink); }
+.region-links a:hover { color: var(--ink); }
 .workflow { display: flex; justify-content: space-between; min-width: max-content; gap: clamp(8px, 2.7vw, 44px); }
 .workflow button { min-height: 56px; padding: 0 3px; border: 0; border-bottom: 3px solid transparent; background: transparent; font-size: 14px; font-weight: 700; color: #516269; white-space: nowrap; }
 .workflow button span { margin-left: 4px; font-size: 12px; font-weight: 500; }

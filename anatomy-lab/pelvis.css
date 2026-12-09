@@ -1,0 +1,48 @@
+.pelvis-grid {
+  display: grid;
+  grid-template-columns: minmax(210px, .85fr) minmax(0, 2.1fr) minmax(240px, .9fr);
+  align-items: start;
+  gap: 16px;
+}
+.pelvis-grid .viewer { grid-area: auto; }
+.pelvis-topics, .pelvis-controls, .pelvis-lesson { padding: 15px 16px; }
+.pelvis-topics h2 { margin-bottom: 10px; }
+.pelvis-list { border-top: 1px solid var(--line); }
+.pelvis-list summary { padding-block: 8px; cursor: pointer; font-size: 14px; font-weight: 700; }
+.pelvis-list summary::marker { color: #587278; }
+.pelvis-list button {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-radius: 6px;
+  padding: 8px;
+  min-height: 38px;
+  background: transparent;
+  text-align: left;
+  font-size: 14px;
+}
+.pelvis-list button:hover { background: var(--tint); }
+.pelvis-list button[aria-pressed=true] { background: #e7efeb; font-weight: 700; }
+.pelvis-stage {
+  height: clamp(350px, 39vw, 490px);
+  background:
+    linear-gradient(#c3dde00a 1px, transparent 1px) center / 36px 36px,
+    linear-gradient(90deg, #c3dde00a 1px, transparent 1px) center / 36px 36px,
+    radial-gradient(ellipse at center, #2b4d57 0%, #132c34 72%);
+}
+.pelvis-controls { display: grid; gap: 10px; }
+.pelvis-controls select { width: 100%; }
+.pelvis-lesson { grid-column: 2 / -1; }
+.pelvis-lesson h2 { margin-bottom: 8px; }
+.pelvis-grid .info-list { overflow-wrap: break-word; }
+@media (max-width: 990px) {
+  .pelvis-grid { grid-template-columns: minmax(205px, .8fr) minmax(0, 2fr); }
+  .pelvis-controls { grid-column: 1; }
+  .pelvis-lesson { grid-column: 2; }
+}
+@media (max-width: 680px) {
+  .pelvis-grid { grid-template-columns: 1fr; gap: 13px; }
+  .pelvis-controls, .pelvis-lesson { grid-column: 1; }
+  #pelvis-topics { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .pelvis-list button { padding-inline: 6px; }
+}

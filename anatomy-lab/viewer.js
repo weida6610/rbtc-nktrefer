@@ -133,8 +133,7 @@ function makeRibbon(spec, scene, showMarkers) {
   };
 }
 
-function makeLigament(id, scene) {
-  const spec = structures[id];
+function makeLigament(id, scene, spec = structures[id]) {
   const main = makeRibbon(spec, scene, true);
   const extras = (spec.fibers ?? []).map(fiber => makeRibbon({ ...spec, ...fiber }, scene, false));
   const ribbons = [main, ...extras];
@@ -150,6 +149,8 @@ function makeLigament(id, scene) {
     },
   };
 }
+
+export { litScene, makeLigament, material };
 
 function litScene() {
   const scene = new THREE.Scene();

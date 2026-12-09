@@ -264,7 +264,6 @@ function prepareScenario(scenario) {
   state.chainDemo = scenario.wholeLimb ?? 'reference';
   setChainOffsets(chainDemos[state.chainDemo]);
   state.goal = scenario.focus;
-  state.arrows = true;
   state.mode = 'Dysfunction';
   el('scenario').value = scenario.id;
 }
@@ -286,7 +285,6 @@ function chooseStep(step, scroll = false) {
     state.coronal = 0;
     setLocalOffsets();
     state.hyper = false;
-    state.arrows = step === 'Kinematics';
   }
   renderControls();
   renderLesson();
@@ -627,7 +625,6 @@ function selectChainDemo(demoId) {
   setLocalOffsets();
   state.mode = demoId === 'reference' ? 'Normal' : 'Dysfunction';
   state.compare = demoId !== 'reference';
-  state.arrows = true;
   const view = state.bilateral ? (demoId === 'lowDorsi' ? 'oblique' : 'anterior') : demoId === 'inward' ? 'anterior' : 'lateral';
   viewer?.setView(view);
   selectPressed('views', 'view', view);

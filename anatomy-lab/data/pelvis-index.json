@@ -1,0 +1,116 @@
+[
+  {
+    "id": "anterior-hip",
+    "name": "骨盆髖前",
+    "entries": [
+      {
+        "id": "inguinal",
+        "name": "腹股溝韌帶",
+        "location": "ASIS 下內側，由 ASIS 至恥骨結節，為腹外斜肌腱膜下緣增厚。",
+        "testMuscles": [
+          "股四頭肌",
+          "內收肌群",
+          "髖屈肌（髂肌）",
+          "髖伸肌（臀大肌）"
+        ],
+        "bonesAndMotion": "髂骨—恥骨，形成腹股溝區的解剖邊界。髖屈、髖內旋或 FABER 可用來重現症狀。",
+        "commonPairs": [
+          "同側 SI 與同側腹股溝韌帶。"
+        ]
+      },
+      {
+        "id": "iliofemoral",
+        "name": "髂股韌帶（Y ligament）",
+        "location": "由 ASIS 向內下方可找髂前下棘（AIIS）。韌帶從 AIIS 與鄰近髖臼緣分為上、下束，連至股骨前側轉子間線。",
+        "testMuscles": [
+          "橫向測項：髖外展肌群",
+          "直向測項：臀大肌、梨狀肌"
+        ],
+        "bonesAndMotion": "骨盆—股骨。主要限制髖過伸及特定角度的外旋，下束較關聯伸展限制，上束在外旋時較受力。可比較伸展與伸展加外旋。"
+      },
+      {
+        "id": "pubofemoral",
+        "name": "恥股韌帶",
+        "location": "起於恥骨上支與前下方髖臼附近，與髖前下側關節囊及髂股韌帶下束相融。",
+        "testMuscles": [
+          "內收肌群（尤其恥骨肌）",
+          "通常從腰大肌或股直肌起測"
+        ],
+        "bonesAndMotion": "恥骨側髖臼—股骨近端。主要限制過度外展，並參與髖伸展位的前下方穩定。"
+      },
+      {
+        "id": "symphysis",
+        "name": "恥骨聯合",
+        "location": "兩側恥骨間的纖維軟骨關節，由周圍恥骨韌帶加強。",
+        "testMuscles": [
+          "腹直肌",
+          "腹橫肌",
+          "雙側內收肌群"
+        ],
+        "bonesAndMotion": "左右恥骨，承受骨盆環的壓縮與剪力，平時僅有小幅相對移動。",
+        "commonPairs": [
+          "SI、劍突、SC、鎖間韌帶。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "posterior-hip",
+    "name": "骨盆髖後",
+    "entries": [
+      {
+        "id": "iliolumbar",
+        "name": "IL 髂腰韌帶",
+        "location": "主要由 L5 橫突連到髂嵴內側，部分個體另有 L4 纖維。",
+        "testMuscles": [
+          "同側：腰方肌、豎脊肌、多裂肌"
+        ],
+        "bonesAndMotion": "腰椎—髂骨。NKT 觀察骨盆三平面翻轉。解剖上協助穩定腰薦交界，受側彎、旋轉及剪力影響。",
+        "commonPairs": [
+          "左右 IL。"
+        ]
+      },
+      {
+        "id": "sacroiliac",
+        "name": "SI 薦髂韌帶複合體",
+        "location": "後髂骨與薦骨之間有短、長後薦髂韌帶，另有深層骨間韌帶與前薦髂韌帶。上、中、下三分區為 NKT 的表面接觸區。",
+        "testMuscles": [
+          "上區：臀大肌、臀中肌、豎脊肌、腰方肌",
+          "中區：梨狀肌",
+          "下區：腿後肌、股方肌"
+        ],
+        "bonesAndMotion": "髂骨—薦骨，以小幅三平面運動傳遞負荷。長後薦髂韌帶協助限制薦骨反點頭。NKT 觀察上區前旋、中區左右側翻、下區前旋。",
+        "commonPairs": [
+          "左右 SI",
+          "同側 SI 與同側腹股溝韌帶。"
+        ]
+      },
+      {
+        "id": "sacrotuberous",
+        "name": "ST 薦結節韌帶（Sacrotuberous ligament）",
+        "location": "自坐骨粗隆向內上連至薦骨外側、尾骨及後髂骨附近。",
+        "testMuscles": [
+          "腿後肌",
+          "股方肌"
+        ],
+        "bonesAndMotion": "薦骨／尾骨—坐骨粗隆，協助限制薦骨過度點頭。NKT 比較俯臥髖伸與薦骨接觸後的反應。",
+        "commonPairs": [
+          "同側 ST 與對側 SS。"
+        ]
+      },
+      {
+        "id": "sacrospinous",
+        "name": "SS 薦棘韌帶（Sacrospinous ligament）",
+        "location": "薦骨、尾骨外側至坐骨棘，位於 ST 深層。原筆記以 ST 中點偏外上作體表參考。",
+        "testMuscles": [
+          "閉孔內肌",
+          "骨盆底肌"
+        ],
+        "bonesAndMotion": "薦骨／尾骨—坐骨棘，協助限制過度點頭，與 ST 共同界定坐骨大、小孔。",
+        "commonPairs": [
+          "同側 ST 與對側 SS。"
+        ]
+      }
+    ]
+  }
+]
