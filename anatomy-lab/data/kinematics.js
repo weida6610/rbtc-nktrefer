@@ -1,4 +1,5 @@
 import { kneeTissues, softTissueScenarios } from './knee-soft-tissues.js';
+import { restraintOffset, restraintScenarios } from './ligament-restraints.js';
 
 // Scene axes: +X medial, +Y superior, +Z anterior on the right knee.
 // Offsets use scene units. Sliders display normalized teaching controls.
@@ -10,6 +11,7 @@ export const motion = {
   rotationScale: 10,
   coronalScale: 11,
   patellaShiftScale: 0.14,
+  patellaLiftScale: 0.095,
   patellaTiltScale: 15,
   fibulaGlideScale: 0.054,
   fibulaTurnScale: 4,
@@ -48,7 +50,7 @@ export const structures = {
 
 export const ligaments = Object.keys(structures).filter(id => structures[id].femur || structures[id].start);
 
-export const scenarios = {
+const movementScenarios = {
   ...softTissueScenarios,
   ACL: [
     { id: 'ACL-01', title: '過度脛骨前移', en: 'Excessive Anterior Tibial Translation', angle: 30, ap: 0.87, rotation: 0, focus: 'anterior',
@@ -84,6 +86,9 @@ export const scenarios = {
   ],
 };
 
+export const scenarios = Object.fromEntries(Object.entries(movementScenarios).map(([topic, movements]) =>
+  [topic, [...restraintScenarios[topic], ...movements]]));
+
 export const smoothstep = t => {
   const x = Math.max(0, Math.min(t, 1));
   return x * x * (3 - 2 * x);
@@ -101,7 +106,10 @@ export function pose(state, mode) {
   const phase = state.useChainDemo ? 1 : (envelope[scenario?.profile]?.(angle) ?? 1);
   const correction = mode === 'Correction' ? 0.25 : 1;
   const weight = mode === 'Normal' ? 0 : correction;
-  const bias = ap * motion.glideScale * phase * weight;
+  const restraint = state.activeRestraint;
+  const response = restraintOffset(restraint, mode);
+  const challenge = axis => restraint?.axis === axis ? response : 0;
+  const bias = (ap * phase * weight + challenge('ap')) * motion.glideScale;
   const spin = rotation * motion.rotationScale * phase * weight;
   const terminal = 1 - smoothstep(angle / motion.unlockWindow);
   const patellaSupport = 1 - 0.72 * smoothstep((angle - 19) / 51);
@@ -112,10 +120,11 @@ export function pose(state, mode) {
     spin: -motion.terminalRotation * terminal + spin,
     bias,
     rotationBias: spin,
-    coronal: coronal * motion.coronalScale * phase * weight,
-    patellaShift: (state.patellaShift ?? 0) * motion.patellaShiftScale * patellaSupport * weight,
+    coronal: (coronal * phase * weight + challenge('coronal')) * motion.coronalScale,
+    patellaShift: ((state.patellaShift ?? 0) * weight + challenge('patellaShift')) * motion.patellaShiftScale * patellaSupport,
+    patellaLift: challenge('patellaLift') * motion.patellaLiftScale * patellaSupport,
     patellaTilt: (state.patellaTilt ?? 0) * motion.patellaTiltScale * patellaSupport * weight,
-    fibulaGlide: (state.fibulaGlide ?? 0) * motion.fibulaGlideScale * weight,
+    fibulaGlide: ((state.fibulaGlide ?? 0) * weight + challenge('fibulaGlide')) * motion.fibulaGlideScale,
     fibulaTurn: (state.fibulaTurn ?? 0) * motion.fibulaTurnScale * weight,
   };
 }

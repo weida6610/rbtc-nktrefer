@@ -31,7 +31,7 @@ const state = {
   step: 'Anatomy', topic: 'normal', mode: 'Normal', chain: 'OKC', direction: 'flexion',
   bilateral: false, compare: false, angle: motion.startAngle, ap: 0, rotation: 0, coronal: 0, playing: false, hyper: false,
   side: 'right', model: 'knee', kneeView: 'oblique', chainDemo: 'reference', useChainDemo: false,
-  scenario: null, highlight: null, boneOpacity: 1, ligamentOpacity: Object.fromEntries(ligaments.map(id => [id, 1])),
+  scenario: null, activeRestraint: null, highlight: null, boneOpacity: 1, ligamentOpacity: Object.fromEntries(ligaments.map(id => [id, 1])),
   visible: { ...visibleByDefault },
   boneLabels: true, ligamentLabels: true, attachments: false, arrows: false, lengthColors: false,
   goal: 'anterior', focus: 'ACL', levels: {}, expanded: new Set(),
@@ -120,7 +120,9 @@ function renderControls() {
   el('model-side-label').textContent = state.bilateral ? '共用骨盆 · 左腿鏡像' : isLeft ? '左側 · 鏡像' : '右側';
   el('side-switch').setAttribute('aria-label', state.bilateral ? '指定異常側' : '選擇左右腳');
   el('bilateral').setAttribute('aria-pressed', String(state.bilateral));
-  const stanceNote = state.mode === 'Normal' ? '雙側參照' : side + '腳 · ' + poseNames[state.mode] + '，對側連動';
+  const modeName = state.mode === 'Dysfunction' && state.activeRestraint ? state.activeRestraint.label : poseNames[state.mode];
+  const stanceNote = state.mode === 'Normal' && !state.activeRestraint ? '雙側參照' :
+    side + '腳 · ' + modeName + '，對側連動';
   el('model-note').textContent = state.bilateral ? stanceNote :
     side + (linked ? '足固定 · CKC' : '膝 · 三個關節區域');
   el('angle-label').textContent = state.bilateral ? '指定側膝屈曲' : '膝屈曲';
@@ -138,6 +140,10 @@ function renderControls() {
     '膝內移描述整體位置。膝外翻使用股骨與脛骨的相對角度。各段可獨立調整。';
   el('compare-settings').hidden = !state.scenario && !linked;
   el('scenario').hidden = el('scenario-label').hidden = !state.scenario;
+  el('restraint-note').hidden = !state.activeRestraint;
+  for (const id of ['ap', 'coronal', 'patellaShift', 'fibulaGlide']) {
+    el(id).disabled = state.activeRestraint?.axis === id;
+  }
   const groupId = kneeTopics[state.topic]?.group;
   const group = kneeGroups[groupId];
   el('local-panel').hidden = !group;
@@ -201,8 +207,22 @@ function updateTopic(topic) {
   document.querySelectorAll('[data-index-link]').forEach(anchor => { anchor.href = indexUrl(topic); });
   const ligament = topic !== 'normal';
   state.scenario = ligament ? scenarios[topic][0] : null;
+  state.activeRestraint = null;
   applyTopicVisibility(topic);
-  el('scenario').replaceChildren(...(scenarios[topic] ?? []).map(item => new Option(item.id + ' · ' + item.title, item.id)));
+  el('scenario').replaceChildren();
+  if (ligament) {
+    const prompt = new Option('選擇韌帶限制或動作情境', '', true, true);
+    prompt.disabled = true;
+    const restraint = document.createElement('optgroup');
+    restraint.label = '韌帶限制';
+    const movement = document.createElement('optgroup');
+    movement.label = '動作情境';
+    for (const item of scenarios[topic]) {
+      if (item.restraint) restraint.append(new Option(item.title, item.id));
+      else movement.append(new Option(item.id + ' · ' + item.title, item.id));
+    }
+    el('scenario').append(prompt, restraint, movement);
+  }
   state.kneeView = kneeTopics[topic]?.view ?? (topic === 'MCL' ? 'medialOblique' : 'oblique');
   state.highlight = ligament ? topic : null;
   if (ligament) {
@@ -226,9 +246,16 @@ function setLocalOffsets(scenario = {}) {
 }
 
 function prepareScenario(scenario) {
+  const keepTiming = state.activeRestraint && scenario.restraint;
   state.scenario = scenario;
+  state.activeRestraint = scenario.restraint ?? null;
   setLocalOffsets(scenario);
-  state.angle = scenario.angle;
+  if (!keepTiming) {
+    state.angle = scenario.angle;
+    state.chain = state.model === 'chain' ? 'CKC' : (scenario.chain ?? 'OKC');
+    state.direction = 'flexion';
+    setPlaying(el('autoplay').checked);
+  }
   state.ap = scenario.ap ?? 0;
   state.rotation = scenario.rotation ?? 0;
   state.coronal = scenario.coronal ?? 0;
@@ -236,13 +263,10 @@ function prepareScenario(scenario) {
   state.useChainDemo = false;
   state.chainDemo = scenario.wholeLimb ?? 'reference';
   setChainOffsets(chainDemos[state.chainDemo]);
-  state.chain = state.model === 'chain' ? 'CKC' : (scenario.chain ?? 'OKC');
   state.goal = scenario.focus;
   state.arrows = true;
-  state.direction = 'flexion';
   state.mode = 'Dysfunction';
   el('scenario').value = scenario.id;
-  setPlaying(el('autoplay').checked);
 }
 
 function chooseStep(step, scroll = false) {
@@ -253,6 +277,8 @@ function chooseStep(step, scroll = false) {
     state.compare = true;
   }
   if (step === 'Anatomy' || step === 'Kinematics') {
+    if (state.activeRestraint) el('scenario').value = '';
+    state.activeRestraint = null;
     state.mode = 'Normal';
     state.compare = false;
     state.ap = 0;
@@ -285,11 +311,12 @@ const kinematicsPanel = () => '<div id="kinematics-live"></div><p>屈曲時髕�
   '脛骨前傾、膝蓋超過腳尖與股骨後移，應分別觀察整段肢體姿勢及關節內相對位移。</p><p class="note">' + modelNote + '</p>';
 
 const dysfunctionPanel = () => {
-  const scenario = state.scenario;
+  const demos = state.bilateral ? bilateralDemos : chainDemos;
+  const scenario = state.model === 'chain' && state.useChainDemo ? demos[state.chainDemo] : state.scenario;
   const model = state.bilateral ?
     '兩足原地支撐，指定側套用情境。對側膝踝隨共用骨盆調整。' :
     '並排畫面的視角、比例與名目屈曲角度同步。過伸示意會在異常側附加終末角度。';
-  return '<h3>' + scenario.title + '</h3><p class="fine">' + scenario.en + '</p><p>' + scenario.description +
+  return '<h3>' + scenario.title + '</h3>' + (scenario.en ? '<p class="fine">' + scenario.en + '</p>' : '') + '<p>' + scenario.description +
     '</p><p class="note">' + model +
     'Correction 顯示偏差減少後的教學姿勢，修正方向依檢測結果與動作品質選擇。</p>';
 };
@@ -379,8 +406,10 @@ function updateReading(frames, lengths, reference, pelvis) {
   const shown = ligaments.filter(id => state.visible[id]);
   const shortName = id => structures[id].caption ?? id;
   const frameName = frame => {
-    if (!pelvis) return poseNames[frame.mode];
-    const label = state.mode !== 'Normal' && frame.side !== state.side ? '連動' : poseNames[frame.mode];
+    const poseName = frame.mode === 'Dysfunction' && state.activeRestraint ? state.activeRestraint.label : poseNames[frame.mode];
+    if (!pelvis) return poseName;
+    const linkedResponse = frame.side !== state.side && (state.activeRestraint || state.mode !== 'Normal');
+    const label = linkedResponse ? '連動' : poseName;
     return (frame.side === 'left' ? '左腳 · ' : '右腳 · ') + label;
   };
   const table = shown.length ? '<div class="readout-table"><table><caption>韌帶幾何長度比</caption><thead><tr><th scope="col">姿勢</th>' +
@@ -391,20 +420,24 @@ function updateReading(frames, lengths, reference, pelvis) {
   const pair = fn => frames.map(fn).join('／');
   const direction = (angle, positive, negative) =>
     Math.abs(angle) < 0.05 ? '中立' : (angle > 0 ? positive : negative) + ' ' + format(Math.abs(angle));
+  const shift = (value, scale, pos, neg) => Math.abs(value) < 0.0002 ? '中立' :
+    (value > 0 ? pos : neg) + ' ' + Math.round(Math.abs(value) / scale * 100);
   const details = [
     ['動力鏈', pelvis ? 'CKC · 雙足固定、共用骨盆' : state.chain + ' · ' + info.moving + '動／' + info.fixed + '參照'],
     ['膝屈曲', pair(frame => format(frame.angle))],
     ['膝冠狀面', pair(frame => direction(frame.coronal, '外翻', '內翻'))],
     ['脛股相對旋轉', pair(frame => direction(frame.spin, 'IR', 'ER'))],
-    ['位移偏差', pair(frame => Math.abs(frame.bias) < 0.001 ? '參照' : frame.bias > 0 ? '向前' : '向後')],
+    ['脛骨前後位移', pair(frame => shift(frame.bias, motion.glideScale, '向前', '向後'))],
   ];
   if (pelvis) details.unshift(['左右順序', pair(frameName)]);
+  if (state.activeRestraint) details.push(['觀察方向', state.activeRestraint.direction]);
   const group = kneeTopics[state.topic]?.group;
-  const shift = (value, scale, pos, neg) => Math.abs(value) < 0.0002 ? '中立' :
-    (value > 0 ? pos : neg) + ' ' + Math.round(Math.abs(value) / scale * 100);
   if (group === 'patellofemoral') details.push(
     ['髕骨平移', pair(frame => shift(frame.patellaShift, motion.patellaShiftScale, '外移', '內移'))],
     ['髕骨傾斜', pair(frame => direction(frame.patellaTilt, '外傾', '內傾'))],
+  );
+  if (state.activeRestraint?.axis === 'patellaLift') details.push(
+    ['髕骨近端移動', pair(frame => shift(frame.patellaLift, motion.patellaLiftScale, '向近端', '向遠端'))],
   );
   if (group === 'tibiofibular') details.push(
     ['腓骨頭滑移', pair(frame => shift(frame.fibulaGlide, motion.fibulaGlideScale, '向前', '向後'))],
@@ -506,6 +539,10 @@ el('soft-topic').onchange = event => chooseTopic(event.target.value || 'normal')
 listenGroup('chains', 'chain', chain => { state.chain = chain; renderControls(); renderMotionNote(); });
 listenGroup('directions', 'direction', direction => { state.direction = direction; renderControls(); renderMotionNote(); });
 listenGroup('modes', 'mode', mode => {
+  if (mode === 'Dysfunction' && state.mode === 'Normal' && state.scenario?.restraint && !state.activeRestraint && !state.useChainDemo) {
+    chooseStep('Dysfunction');
+    return;
+  }
   state.mode = mode;
   if (mode === 'Normal') state.compare = false;
   renderControls();
@@ -524,9 +561,12 @@ el('bilateral').onclick = async () => {
     else {
       if (!await changeModel('chain')) return;
       state.bilateral = true;
-      if (state.mode === 'Normal' && ['ap', 'rotation', 'coronal', ...offsetSliders].every(key => !state[key])) {
+      if (state.mode === 'Normal' && !state.activeRestraint && ['ap', 'rotation', 'coronal', ...offsetSliders].every(key => !state[key])) {
         const { angle, playing, compare } = state;
-        selectChainDemo('inward');
+        if (state.scenario?.restraint && !state.useChainDemo) {
+          prepareScenario(state.scenario);
+          state.step = 'Dysfunction';
+        } else selectChainDemo('inward');
         Object.assign(state, { angle, compare });
         setPlaying(playing);
       }
@@ -576,6 +616,8 @@ function selectChainDemo(demoId) {
   const demo = chainDemos[demoId];
   state.chainDemo = demoId;
   state.useChainDemo = true;
+  state.activeRestraint = null;
+  el('scenario').value = '';
   state.angle = demo.angle;
   state.coronal = demo.coronal ?? 0;
   state.rotation = 0;
@@ -591,6 +633,7 @@ function selectChainDemo(demoId) {
   selectPressed('views', 'view', view);
   setPlaying(false);
   renderControls();
+  if (state.step === 'Dysfunction') renderLesson();
 }
 el('chain-demo').onchange = event => selectChainDemo(event.target.value);
 listenGroup('views', 'view', view => { viewer?.setView(view); selectPressed('views', 'view', view); });
@@ -621,7 +664,9 @@ document.addEventListener('keydown', event => {
 });
 el('next-step').onclick = () => chooseStep(stepOrder[stepOrder.indexOf(state.step) + 1], true);
 el('scenario').onchange = event => {
-  prepareScenario(scenarios[state.topic].find(item => item.id === event.target.value));
+  const scenario = scenarios[state.topic].find(item => item.id === event.target.value);
+  prepareScenario(scenario);
+  if (scenario.restraint && !state.bilateral) state.compare = true;
   state.step = 'Dysfunction';
   renderControls();
   renderLesson();
@@ -630,7 +675,8 @@ el('neutral').onclick = () => {
   setPlaying(false);
   setChainOffsets();
   setLocalOffsets();
-  Object.assign(state, { angle: 0, ap: 0, rotation: 0, coronal: 0, hyper: false, mode: 'Normal', compare: false, chainDemo: 'reference', useChainDemo: false });
+  Object.assign(state, { angle: 0, ap: 0, rotation: 0, coronal: 0, hyper: false, mode: 'Normal', compare: false, chainDemo: 'reference', useChainDemo: false, activeRestraint: null });
+  el('scenario').value = '';
   renderControls();
 };
 el('play').onclick = () => {
@@ -646,7 +692,13 @@ for (const [id, key] of Object.entries({
 })) {
   el(id).onchange = event => {
     state[key] = event.target.checked;
-    if (key === 'compare' && state.compare && state.mode === 'Normal') state.mode = 'Dysfunction';
+    if (key === 'compare' && state.compare && state.mode === 'Normal') {
+      if (state.scenario?.restraint && !state.activeRestraint && !state.useChainDemo) {
+        chooseStep('Dysfunction');
+        return;
+      }
+      state.mode = 'Dysfunction';
+    }
     renderControls();
   };
 }

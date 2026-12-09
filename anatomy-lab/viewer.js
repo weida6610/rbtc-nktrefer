@@ -365,7 +365,7 @@ function applyPose(rig, frame, chain, linked) {
 
 function applyLocalPose(rig, frame) {
   const flex = Math.max(0, Math.min(1, frame.angle / motion.flexionLimit));
-  rig.patella.position.copy(patellaCenter).add(vec([0.035 * flex - frame.patellaShift, -0.255 * flex, -0.110 * flex ** 1.5]));
+  rig.patella.position.copy(patellaCenter).add(vec([0.035 * flex - frame.patellaShift, frame.patellaLift - 0.255 * flex, -0.110 * flex ** 1.5]));
   rig.patella.quaternion.setFromAxisAngle(lateralAxis, deg(56 * flex))
     .multiply(tilt.setFromAxisAngle(upAxis, deg(-frame.patellaTilt)));
   const fibula = rig.groups.fibula;
@@ -408,8 +408,9 @@ function applyVisibility(rig, state, frame) {
     }
   }
   const localArrows = [
-    { arrow: rig.patellaGuide, value: frame.patellaShift, position: vec([0, 0, 0.19]).applyMatrix4(rig.patella.matrixWorld),
-      direction: lateralAxis, reference: rig.femur, sign: -1 },
+    { arrow: rig.patellaGuide, value: frame.patellaLift || frame.patellaShift,
+      position: vec([0, 0, 0.19]).applyMatrix4(rig.patella.matrixWorld),
+      direction: frame.patellaLift ? upAxis : lateralAxis, reference: rig.femur, sign: frame.patellaLift ? 1 : -1 },
     { arrow: rig.fibulaGuide, value: frame.fibulaGlide, position: vec([-0.51, -0.43, -0.10]).applyMatrix4(rig.groups.fibula.matrixWorld),
       direction: anterior, reference: rig.tibia, sign: 1 },
   ];
@@ -490,12 +491,18 @@ function solveStance(stance, frames, state) {
   const driver = stance.legs[driverIndex];
   const support = stance.legs[1 - driverIndex];
   const supportFrame = frames[1 - driverIndex];
+  let reference;
+  if (state.activeRestraint) {
+    const normal = pose(state, 'Normal');
+    applyPose(driver, normal, 'CKC', chainPose(state, 'Normal'));
+    reference = measureLigaments(driver, state.visible);
+  }
   for (const [index, rig] of stance.legs.entries()) {
     applyPose(rig, frames[index], 'CKC', frames[index].linked);
-    // The same unaltered leg at the requested angle supplies the ligament length reference.
     applyVisibility(rig, state, frames[index]);
   }
-  const reference = measureLigaments(support, state.visible);
+  // In movement presets, the unaltered support leg supplies the length reference.
+  reference ??= measureLigaments(support, state.visible);
   const supportHip = hipPosition(support);
   const reach = support.tibia.position.distanceTo(supportHip) + support.tibia.position.distanceTo(ankleWorld);
   const pelvis = fitSharedPelvis(leftDrives, hipPosition(driver), pelvisRotation(frames[driverIndex].linked), reach);
@@ -725,7 +732,9 @@ export async function createViewer(stage, panes, getState, onMetrics, onPick) {
     if (needsPose || renderedViews !== viewKey) {
       const poseState = bilateral && state.hyper ? { ...state, hyper: false } : state;
       lastFrames = views.map(({ mode, side }) => {
-        const frame = { ...pose(poseState, mode), mode, side };
+        const supportState = bilateral && side !== state.side && state.activeRestraint ?
+          { ...poseState, activeRestraint: null } : poseState;
+        const frame = { ...pose(supportState, mode), mode, side };
         if (rigs[0].isChain) frame.linked = chainPose(state, mode);
         return frame;
       });
@@ -784,7 +793,8 @@ export async function createViewer(stage, panes, getState, onMetrics, onPick) {
         const frame = lastFrames[index];
         rig.pane.hidden = !frame;
         if (!frame) return;
-        rig.pane.querySelector('.pane-title').textContent = comparisonTint[frame.mode];
+        rig.pane.querySelector('.pane-title').textContent = frame.mode === 'Dysfunction' && state.activeRestraint ?
+          state.activeRestraint.label : comparisonTint[frame.mode];
         // Reflect both bones and scene-local guides after the anatomical calculations.
         rig.scene.scale.x = sideSign();
         renderPane(rig.scene, rig.pane, [rig], bounds, state);
