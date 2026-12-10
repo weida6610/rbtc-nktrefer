@@ -66,7 +66,7 @@
 .motion-source { display: block; margin: 6px 0; }
 .motion-source dt { margin-top: 9px; font-size: 13px; }
 .motion-source dd { margin-top: 3px; line-height: 1.58; font-size: 14px; }
-.motion-metrics { grid-template-columns: minmax(0, 1fr) max-content; font-size: 13px; }
+.motion-metrics { grid-template-columns: minmax(6em, 1fr) minmax(0, max-content); font-size: 13px; }
 .motion-guidance { grid-column: 2 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .motion-guidance p:last-child { margin-bottom: 0; }
 .region-links { flex-wrap: wrap; }
