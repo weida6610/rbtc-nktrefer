@@ -19,9 +19,13 @@ const requestedMode = requested.searchParams.get('mode');
 const state = {
   region, panel, topic, side: requested.searchParams.get('side') === 'left' ? 'left' : 'right',
   mode: Object.hasOwn(modes, requestedMode) ? requestedMode : 'normal',
+  paired: requested.searchParams.get('compare') === '1',
+  pathLengths: requested.searchParams.get('length') === '1',
   phase: 0, opacity: 0.84, markers: true, reference: false,
   view: 'oblique', local: 0, functional: section.tasks.includes(requestedTask) ? requestedTask : section.tasks[0],
 };
+
+if (state.paired && state.mode === 'normal') state.mode = 'low';
 
 const engines = {};
 let index = {};
@@ -117,6 +121,19 @@ function sync() {
   el('side-label').textContent = sideName() + (anatomical ? '' : ' · ' + modes[state.mode]);
   el('modes').hidden = anatomical;
   el('chain').hidden = anatomical;
+  const paired = !anatomical && state.paired;
+  el('paired-label').hidden = anatomical;
+  el('paired').checked = state.paired;
+  el('path-lengths').checked = state.pathLengths;
+  el('length-legend').hidden = !state.pathLengths;
+  el('length-basis').textContent = (anatomical ? '基準為模型中立位。' : '兩個模型皆以該動作的正常起始位為基準。') +
+    ' 色彩套用於主要代表束，顯示模型的幾何長度變化。';
+  el('stage-wrap').dataset.paired = String(paired);
+  el('normal-caption').classList.toggle('sr-only', !paired);
+  el('normal-caption').textContent = paired ? '正常' : '';
+  el('active-caption').textContent = sideName() + ' · ' + modes[state.mode];
+  el('metric-order').hidden = !paired;
+  el('modes').querySelector('[data-mode=normal]').hidden = paired;
   el('reference-label').hidden = anatomical || region !== 'upper';
   el('demo-title').textContent = anatomical ? '動作觀察' : '雙側動作觀察';
   el('details-title').textContent = supplement ? '腕部解剖補充' : 'nkt-refer 原文';
@@ -160,6 +177,10 @@ function sync() {
   }
   if (state.mode === 'normal') url.searchParams.delete('mode');
   else url.searchParams.set('mode', state.mode);
+  for (const [parameter, enabled] of [['compare', paired], ['length', state.pathLengths]]) {
+    if (enabled) url.searchParams.set(parameter, '1');
+    else url.searchParams.delete(parameter);
+  }
   history.replaceState(null, '', url);
 }
 
@@ -280,6 +301,18 @@ bindGroup('views', 'view', next => {
 });
 bindGroup('modes', 'mode', next => {
   state.mode = next;
+  sync();
+  frame();
+});
+
+el('paired').addEventListener('change', event => {
+  state.paired = event.target.checked;
+  if (state.paired && state.mode === 'normal') state.mode = 'low';
+  sync();
+  frame();
+});
+el('path-lengths').addEventListener('change', event => {
+  state.pathLengths = event.target.checked;
   sync();
   frame();
 });

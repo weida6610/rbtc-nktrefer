@@ -1,3 +1,4 @@
+import { colorRepresentative } from './motion-length.js';
 import * as THREE from './lib/three.js';
 import { litScene, makeLigament, material } from './viewer.js';
 import { chainLandmarks } from './data/lower-chain.js';
@@ -108,12 +109,14 @@ export async function createPelvisViewer(stage) {
     dirty = true;
   }
 
-  function apply(frame) {
+  function apply(frame, baseline) {
     root.scale.x = 1;
     root.position.x = 0;
     applyPelvicPose(bones, frame);
     root.updateMatrixWorld(true);
-    const length = tissues[active].update({ groups: bones });
+    const shape = tissues[active];
+    const length = shape.update({ groups: bones });
+    colorRepresentative(shape, length, baseline);
     if (side === 'left') {
       root.scale.x = -1;
       root.position.x = 2 * midline;

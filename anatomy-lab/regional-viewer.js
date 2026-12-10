@@ -1,3 +1,4 @@
+import { colorRepresentative } from './motion-length.js';
 import * as THREE from './lib/three.js';
 import { litScene, makeLigament, material } from './viewer.js';
 import {
@@ -109,7 +110,7 @@ export async function createRegionalViewer(stage, category) {
     dirty = true;
   }
 
-  function render(state, settings) {
+  function render(state, settings, baseline) {
     const { topic, side, opacity, markers } = state;
     if (category !== 'spine') root.scale.x = side === 'left' ? -1 : 1;
     for (const surface of [bone, backgroundBone]) {
@@ -140,6 +141,7 @@ export async function createRegionalViewer(stage, category) {
       for (const marker of shape.markers) marker.visible = id === active && markers;
     }
     const length = ribbons[active].update({ groups });
+    colorRepresentative(ribbons[active], length, baseline);
     dirty = true;
     return length;
   }

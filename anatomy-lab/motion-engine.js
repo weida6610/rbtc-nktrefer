@@ -1,3 +1,4 @@
+import { lengthRows } from './motion-length.js';
 import { smoothstep, structures, ligaments } from './data/kinematics.js';
 import { chainStructures } from './data/lower-chain.js';
 import { stanceAdjustment, taskSetup } from './data/motion-cases.js';
@@ -30,7 +31,7 @@ function interpolate(demo, phase) {
   }));
 }
 
-function localRows(settings, length) {
+function localRows(settings, length, baseline) {
   const rows = Object.entries(settings).filter(([id]) => angleNames[id]).map(([id, value]) =>
     value < 0 && negativeNames[id] ? [negativeNames[id], degrees(-value)] : [angleNames[id], degrees(value)]);
   if (settings.glide !== undefined) rows.push(['距骨' + (settings.glide < 0 ? '後移' : '前移'), (Math.abs(settings.glide) * 100).toFixed(1) + ' mm']);
@@ -40,8 +41,39 @@ function localRows(settings, length) {
     rows.push(['前臂旋轉', value]);
   }
   if (settings.pubicShear !== undefined) rows.push(['左右恥骨相對剪移', (settings.pubicShear * 100).toFixed(1) + ' mm']);
-  if (length !== undefined) rows.push(['代表束路徑長度', (length * 100).toFixed(1) + ' mm']);
-  return rows;
+  return [...rows, ...lengthRows(length, baseline)];
+}
+
+function pairRows(normal, active) {
+  const values = new Map(normal);
+  return active.map(([label, value]) => [label, (values.get(label) ?? '—') + ' ／ ' + value]);
+}
+
+function stanceRows(region, side, frames, pelvis) {
+  const active = frames.find(frame => frame.side === side);
+  const support = frames.find(frame => frame.side !== side);
+  const linked = active.linked;
+  const shared = [['骨盆側移', signed(pelvis.lateralShift) + '% 站距'], ['骨盆側傾', degrees(pelvis.drop)]];
+  const comparison = {
+    knee: [
+      ['選定側膝屈曲', degrees(active.angle)], ['對側膝屈曲', degrees(support.angle)],
+      ['選定側膝外翻', degrees(active.coronal)], ['選定側股骨相對髖內收', degrees(linked.thighAdduction)],
+    ],
+    hip: [
+      ['選定側髖屈曲', degrees(linked.thighFlexion)], ['對側髖屈曲', degrees(support.linked.thighFlexion)],
+      ['選定側股骨相對髖內收', degrees(linked.thighAdduction)], ['骨盆前傾', degrees(pelvis.pitch)],
+    ],
+    ankle: [
+      ['選定側踝背屈', degrees(linked.ankleDorsi - (linked.heel ?? 0))],
+      ['對側踝背屈', degrees(support.linked.ankleDorsi - (support.linked.heel ?? 0))],
+      ['選定側小腿側傾', degrees(linked.shankLean)],
+    ],
+    spine: linked.spine ? [
+      ['腰椎前彎軌跡', degrees(linked.spine.flex)], ['腰椎側彎軌跡', degrees(linked.spine.bend)],
+      ['L5 · 屈曲份額', ((0.21 + linked.spine.concentrated) * 100).toFixed(0) + '%'],
+    ] : [],
+  };
+  return [...comparison[region], ...shared];
 }
 
 async function makeKnee(stage, panes, region, panel, report) {
@@ -49,43 +81,28 @@ async function makeKnee(stage, panes, region, panel, report) {
   const rigState = {
     topic: 'ACL', highlight: null, side: 'right', kneeView: 'oblique',
     chain: chain ? 'CKC' : 'OKC', direction: 'flexion', angle: 0, mode: 'Normal',
-    stanceTask: 'free', bilateral: chain, compare: false, boneOpacity: 0.84,
+    motionLab: true, stanceTask: 'free', bilateral: chain, compare: false, boneOpacity: 0.84,
     boneLabels: false, ligamentLabels: false, attachments: true, arrows: false, useChainDemo: false,
     visible: Object.fromEntries(Object.keys({ ...structures, ...chainStructures }).map(id => [id, !ligaments.includes(id)])),
     ligamentOpacity: Object.fromEntries(ligaments.map(id => [id, 1])),
     motionCase: chain ? { region, topic: 'ACL', phase: 0, mode: 'normal' } : null,
   };
-  const viewport = await createViewer(stage, panes, () => rigState, (frames, lengths, _reference, pelvis) => {
+  const viewport = await createViewer(stage, panes, () => rigState, (frames, lengths, _reference, pelvis, { selectedLength, pathReference, normalResult }) => {
     const active = frames.find(frame => frame.side === rigState.side) ?? frames[0];
     if (!chain) {
       const length = lengths[0][rigState.topic];
-      report([['膝屈曲', degrees(active.angle)], ...(length === undefined ? [] :
-        [['代表束路徑長度', (length * 100).toFixed(1) + ' mm']])]);
+      report([['膝屈曲', degrees(active.angle)], ...lengthRows(length, pathReference)]);
       return;
     }
-    const support = frames.find(frame => frame.side !== rigState.side);
-    const linked = active.linked;
-    const shared = [['骨盆側移', signed(pelvis.lateralShift) + '% 站距'], ['骨盆側傾', degrees(pelvis.drop)]];
-    const comparison = {
-      knee: [
-        ['選定側膝屈曲', degrees(active.angle)], ['對側膝屈曲', degrees(support.angle)],
-        ['選定側膝外翻', degrees(active.coronal)], ['選定側股骨相對髖內收', degrees(linked.thighAdduction)],
-      ],
-      hip: [
-        ['選定側髖屈曲', degrees(linked.thighFlexion)], ['對側髖屈曲', degrees(support.linked.thighFlexion)],
-        ['選定側股骨相對髖內收', degrees(linked.thighAdduction)], ['骨盆前傾', degrees(pelvis.pitch)],
-      ],
-      ankle: [
-        ['選定側踝背屈', degrees(linked.ankleDorsi - (linked.heel ?? 0))],
-        ['對側踝背屈', degrees(support.linked.ankleDorsi - (support.linked.heel ?? 0))],
-        ['選定側小腿側傾', degrees(linked.shankLean)],
-      ],
-      spine: linked.spine ? [
-        ['腰椎前彎軌跡', degrees(linked.spine.flex)], ['腰椎側彎軌跡', degrees(linked.spine.bend)],
-        ['L5 · 屈曲份額', ((0.21 + linked.spine.concentrated) * 100).toFixed(0) + '%'],
-      ] : [],
-    };
-    report([...comparison[region], ...shared]);
+    const rows = stanceRows(region, rigState.side, frames, pelvis);
+    const change = rigState.pathLengths ? lengthRows(selectedLength, pathReference) : [];
+    if (normalResult) {
+      const normalRows = stanceRows(region, rigState.side, normalResult.frames, normalResult.pelvis);
+      report(pairRows([...normalRows, ...(rigState.pathLengths ? lengthRows(normalResult.selectedLength, pathReference) : [])],
+        [...rows, ...change]));
+    } else {
+      report([...rows, ...change]);
+    }
   }, () => {});
   if (chain) await viewport.showModel('chain');
   return {
@@ -95,6 +112,8 @@ async function makeKnee(stage, panes, region, panel, report) {
     },
     render(state, demo) {
       rigState.side = state.side;
+      rigState.pathLengths = state.pathLengths;
+      rigState.paired = chain && state.paired;
       rigState.highlight = rigState.topic = state.topic;
       rigState.attachments = state.markers;
       rigState.boneOpacity = state.opacity;
@@ -122,21 +141,31 @@ export async function createMotionEngine(stage, panes, region, panel, report) {
     return makeKnee(stage, panes, region, panel, report);
   }
   if (panel === 'functional') {
-    const viewer = await createUpperViewer(stage);
+    const viewer = await createUpperViewer(stage, panes);
     return {
       view(view, state, task) {
         viewer.setView(task, { anterior: 'front', lateral: 'side' }[view] ?? view, state.side);
       },
       render(state, task) {
-        const { current, normal } = viewer.render({ ...state, task, tissue: state.topic });
-        const compare = (label, key) => [label, degrees(current[key]) + ' ／ ' + degrees(normal[key])];
-        report([compare('上臂抬舉 / 正常', 'shoulder'), compare('肘屈曲 / 正常', 'elbow'), compare('腕部夾角 / 正常', 'wrist')]);
+        const { current, normal, length, normalLength, pathReference } = viewer.render({ ...state, task, tissue: state.topic });
+        const angles = values => [
+          ['上臂抬舉', degrees(values.shoulder)], ['肘屈曲', degrees(values.elbow)], ['腕部夾角', degrees(values.wrist)],
+        ];
+        const change = state.pathLengths ? lengthRows(length, pathReference) : [];
+        if (state.paired) {
+          report(pairRows([...angles(normal), ...(state.pathLengths ? lengthRows(normalLength, pathReference) : [])],
+            [...angles(current), ...change]));
+        } else {
+          const normalRows = angles(normal);
+          const rows = angles(current).map(([label, value], index) => [label + ' / 正常', value + ' ／ ' + normalRows[index][1]]);
+          report([...rows, ...change]);
+        }
       },
     };
   }
   if (region === 'hip') {
     const viewer = await createPelvisViewer(stage);
-    let layerKey;
+    let layerKey, baselineKey, baseline;
     return {
       view(view) {
         viewer.setView(view);
@@ -147,20 +176,34 @@ export async function createMotionEngine(stage, panes, region, panel, report) {
           viewer.setLayers(state.topic, state.side, state.opacity, state.markers);
           layerKey = key;
         }
+        const referenceKey = [state.topic, state.side].join('/');
+        if (state.pathLengths && referenceKey !== baselineKey) {
+          baseline = viewer.apply(pelvisPose({ start: {}, end: {} }, 0));
+          baselineKey = referenceKey;
+        }
         const active = pelvisPose(demo, state.phase);
-        const length = viewer.apply(active);
-        report(localRows(Object.fromEntries(Object.keys(demo.end).map(id => [id, active[id]])), length));
+        const reference = state.pathLengths ? baseline : undefined;
+        const length = viewer.apply(active, reference);
+        report(localRows(Object.fromEntries(Object.keys(demo.end).map(id => [id, active[id]])), length, reference));
       },
     };
   }
   const viewer = await createRegionalViewer(stage, region);
+  let baselineKey, baseline;
   return {
     view(view, state, demo) {
       viewer.setView(view, state, demo);
     },
     render(state, demo) {
       const settings = interpolate(demo, state.phase);
-      report(localRows(settings, viewer.render(state, settings)));
+      const rotationNeutral = state.topic === 'annular' || state.topic === 'TFCC';
+      const key = [state.topic, state.side].join('/');
+      if (state.pathLengths && key !== baselineKey) {
+        baseline = viewer.render(state, rotationNeutral ? { elbow: 90, roll: 0 } : {});
+        baselineKey = key;
+      }
+      const reference = state.pathLengths ? baseline : undefined;
+      report(localRows(settings, viewer.render(state, settings, reference), reference));
     },
   };
 }

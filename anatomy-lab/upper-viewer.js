@@ -1,3 +1,4 @@
+import { colorRepresentative } from './motion-length.js';
 import * as THREE from './lib/three.js';
 import { litScene, makeLigament, material } from './viewer.js';
 import { upperTasks, upperTissues } from './data/upper-model.js';
@@ -191,20 +192,53 @@ function upperRig(scene, model) {
   };
 }
 
-export async function createUpperViewer(stage) {
-  const glb = new URL('./assets/upper.glb', import.meta.url);
-  const model = (await new THREE.GLTFLoader().loadAsync(glb.href)).scene;
+function exerciseScene(model) {
   const scene = litScene();
   const rig = upperRig(scene, model);
   const setEquipment = equipment(scene);
   const tissues = Object.fromEntries(Object.entries({ ...upperTissues, ...wristTissues }).map(([id, spec]) => [id, makeLigament(id, scene, spec)]));
   const guideSurface = new THREE.MeshBasicMaterial({ color: 0x8cddee, depthTest: false });
   const guideGeometry = new THREE.SphereGeometry(0.065, 10, 8);
-  const guides = ['shoulder', 'elbow', 'wrist'].map(() => new THREE.Mesh(guideGeometry, guideSurface));
+  const joints = ['shoulder', 'elbow', 'wrist'];
+  const guides = joints.map(() => new THREE.Mesh(guideGeometry, guideSurface));
   for (const guide of guides) {
     guide.renderOrder = 12;
     scene.add(guide);
   }
+
+  function apply(state, pose, normal, baseline) {
+    const { task, tissue, side, opacity, markers, reference } = state;
+    rig.apply(pose, side, opacity);
+    setEquipment(upperTasks[task].equipment, pose.hands);
+    for (const [id, shape] of Object.entries(tissues)) {
+      for (const { mesh } of shape.ribbons) {
+        mesh.visible = id === tissue;
+        mesh.renderOrder = 3;
+      }
+      for (const marker of shape.markers) marker.visible = id === tissue && markers;
+    }
+    const shape = tissues[tissue];
+    const length = shape.update({ groups: rig.arms[side] });
+    colorRepresentative(shape, length, baseline);
+    for (const [i, name] of joints.entries()) {
+      guides[i].visible = reference && pose !== normal;
+      if (!guides[i].visible) continue;
+      const point = normal.arms[side][name].clone();
+      if (side === 'left') point.x *= -1;
+      guides[i].position.copy(point.applyQuaternion(normal.torso.rotation).add(normal.torso.position));
+    }
+    return length;
+  }
+
+  return { scene, apply };
+}
+
+export async function createUpperViewer(stage, panes) {
+  const glb = new URL('./assets/upper.glb', import.meta.url);
+  const model = (await new THREE.GLTFLoader().loadAsync(glb.href)).scene;
+  const primary = exerciseScene(model);
+  let secondary, baselineKey, baseline;
+  let paired = false;
 
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.65));
@@ -233,27 +267,40 @@ export async function createUpperViewer(stage) {
   }
 
   function render(state) {
-    const { task, phase, tissue, mode, side, opacity, markers, reference } = state;
+    const { task, phase, tissue, mode, side, pathLengths } = state;
+    paired = Boolean(state.paired && panes);
+    if (panes) panes[1].hidden = !paired;
     const pose = upperPose(task, phase, tissue, mode, side);
     const normal = mode === 'normal' ? pose : upperPose(task, phase, tissue, 'normal', side);
-    rig.apply(pose, side, opacity);
-    setEquipment(upperTasks[task].equipment, pose.hands);
-    for (const [id, shape] of Object.entries(tissues)) {
-      for (const { mesh } of shape.ribbons) {
-        mesh.visible = id === tissue;
-        mesh.renderOrder = 3;
-      }
-      for (const marker of shape.markers) marker.visible = id === tissue && markers;
+    const key = [task, tissue, side].join('/');
+    if (pathLengths && key !== baselineKey) {
+      baseline = primary.apply(state, upperPose(task, 0, tissue, 'normal', side), normal);
+      baselineKey = key;
     }
-    tissues[tissue].update({ groups: rig.arms[side] });
-    for (const [i, name] of ['shoulder', 'elbow', 'wrist'].entries()) {
-      const point = normal.arms[side][name].clone();
-      if (side === 'left') point.x *= -1;
-      guides[i].position.copy(point.applyQuaternion(normal.torso.rotation).add(normal.torso.position));
-      guides[i].visible = reference && mode !== 'normal';
+    const pathReference = pathLengths ? baseline : undefined;
+    let length, normalLength;
+    if (paired) {
+      secondary ??= exerciseScene(model);
+      normalLength = primary.apply(state, normal, normal, pathReference);
+      length = secondary.apply(state, pose, normal, pathReference);
+    } else {
+      length = primary.apply(state, pose, normal, pathReference);
     }
     dirty = true;
-    return { current: pose.arms[side].angles, normal: normal.arms[side].angles };
+    return { current: pose.arms[side].angles, normal: normal.arms[side].angles, length, normalLength, pathReference };
+  }
+
+  function drawScene(scene, rect, bounds) {
+    if (!rect.width || !rect.height) return;
+    const framing = upperTasks[task];
+    const halfHeight = Math.max(framing.size, (framing.halfWidth ?? 3.89) * rect.height / rect.width);
+    const halfWidth = halfHeight * rect.width / rect.height;
+    Object.assign(camera, { left: -halfWidth, right: halfWidth, top: halfHeight, bottom: -halfHeight });
+    camera.updateProjectionMatrix();
+    const x = rect.left - bounds.left, y = bounds.bottom - rect.bottom;
+    renderer.setViewport(x, y, rect.width, rect.height);
+    renderer.setScissor(x, y, rect.width, rect.height);
+    renderer.render(scene, camera);
   }
 
   controls.addEventListener('change', () => { dirty = true; });
@@ -270,12 +317,13 @@ export async function createUpperViewer(stage) {
       renderer.setSize(width, height, false);
     }
     if (!width || !height) return;
-    const framing = upperTasks[task];
-    const halfHeight = Math.max(framing.size, (framing.halfWidth ?? 3.89) * height / width);
-    const halfWidth = halfHeight * width / height;
-    Object.assign(camera, { left: -halfWidth, right: halfWidth, top: halfHeight, bottom: -halfHeight });
-    camera.updateProjectionMatrix();
-    renderer.render(scene, camera);
+    const bounds = stage.getBoundingClientRect();
+    renderer.setScissorTest(false);
+    renderer.clear();
+    renderer.setScissorTest(true);
+    drawScene(primary.scene, paired ? panes[0].getBoundingClientRect() : bounds, bounds);
+    if (paired) drawScene(secondary.scene, panes[1].getBoundingClientRect(), bounds);
+    renderer.setScissorTest(false);
   });
   setView(task, 'oblique', 'right');
   return { setView, render };

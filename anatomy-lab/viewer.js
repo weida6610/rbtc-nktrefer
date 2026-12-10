@@ -1,3 +1,4 @@
+import { colorRepresentative } from './motion-length.js';
 import * as THREE from './lib/three.js';
 import { ligaments as ligamentIds, motion, structures, pose } from './data/kinematics.js';
 import { chainLandmarks, chainPose, chainStructures, hipRestraintCase } from './data/lower-chain.js';
@@ -142,7 +143,7 @@ function makeLigament(id, scene, spec = structures[id]) {
   const ribbons = [main, ...extras];
   for (const { mesh } of ribbons) mesh.userData.structure = id;
   return {
-    ribbons, label: main.label, markers: main.markers,
+    ribbons, baseColor: spec.color, label: main.label, markers: main.markers,
     update(rig) {
       const length = main.update(rig);
       for (const ribbon of extras) {
@@ -573,6 +574,7 @@ function applyHipChallenge(rig, frame) {
 
 function showStanceTissues(stance, state) {
   const selected = state.motionCase?.topic ?? (hipRestraintCase(state) ? state.chainDemo : null);
+  let selectedLength;
   for (const { id, leg, shape, groups } of stance.tissues) {
     const visible = id === selected && leg.side === state.side;
     for (const { mesh } of shape.ribbons) {
@@ -581,19 +583,23 @@ function showStanceTissues(stance, state) {
     }
     for (const marker of shape.markers) marker.visible = visible && state.attachments;
     if (!visible) continue;
+    let length;
     if (state.motionCase?.region === 'ankle' && leg.side === 'left') {
       // Evaluate anchors in authoring coordinates, then mirror the complete mesh once.
       leg.scene.scale.x = 1;
       leg.scene.position.x = 0;
       leg.scene.updateMatrixWorld(true);
-      shape.update({ groups });
+      length = shape.update({ groups });
       leg.scene.scale.x = -1;
       leg.scene.position.x = 2 * chainLandmarks.pelvisMidline;
       leg.scene.updateMatrixWorld(true);
     } else {
-      shape.update({ groups });
+      length = shape.update({ groups });
     }
+    colorRepresentative(shape, length, state.pathBaseline);
+    if (id === state.topic) selectedLength = length;
   }
+  return selectedLength;
 }
 
 function shapeStanceTorso(stance, state, linked, socketLift) {
@@ -658,8 +664,8 @@ function solveStance(stance, frames, state) {
     return value;
   });
   stance.scene.updateMatrixWorld(true);
-  showStanceTissues(stance, state);
-  return { lengths, reference, pelvis };
+  const tissueLength = showStanceTissues(stance, state);
+  return { lengths, reference, pelvis, selectedLength: tissueLength ?? lengths[driverIndex][state.topic] };
 }
 
 function stanceLink(state, mode, side = state.side) {
@@ -745,7 +751,8 @@ export async function createViewer(stage, panes, getState, onMetrics, onPick) {
   const kneeRigs = panes.map(pane => makeRig(model, pane));
   let rigs = kneeRigs;
   let chainRigs;
-  let stance;
+  let stance, comparisonStance, stanceModels;
+  let baselineKey, baseline;
   let visibleLabelRigs = [];
   let pendingChain;
   const sideSign = () => getState().side === 'left' ? -1 : 1;
@@ -766,6 +773,7 @@ export async function createViewer(stage, panes, getState, onMetrics, onPick) {
         loadModel('right-chain.glb'),
         region === 'spine' || region === 'hip' ? loadModel('spine.glb') : null,
       ]).then(([chainModel, spineModel]) => {
+        stanceModels = [chainModel, region, spineModel];
         stance = makeStance(chainModel, panes[0], region, spineModel);
         chainRigs = panes.map(pane => makeRig(chainModel, pane, true));
       }).finally(() => { pendingChain = undefined; });
@@ -833,7 +841,10 @@ export async function createViewer(stage, panes, getState, onMetrics, onPick) {
         event.clientY >= bounds.top && event.clientY < bounds.bottom;
     });
     if (index === -1) return;
-    const scene = rigs[0].isChain && getState().bilateral ? stance.scene : rigs[index].scene;
+    const state = getState();
+    const scene = rigs[0].isChain && state.bilateral
+      ? (index === 1 && state.paired ? comparisonStance : stance)?.scene : rigs[index]?.scene;
+    if (!scene) return;
     const rect = panes[index].getBoundingClientRect();
     setProjection(rect);
     hit.setFromCamera(new THREE.Vector2(2 * (event.clientX - rect.left) / rect.width - 1,
@@ -866,6 +877,41 @@ export async function createViewer(stage, panes, getState, onMetrics, onPick) {
     updateLabels(labelRigs, camera, rect, state);
   }
 
+  function framesFor(state, views, bilateral) {
+    const poseState = bilateral && state.hyper ? { ...state, hyper: false } : state;
+    return views.map(({ mode, side }) => {
+      const supportState = bilateral && side !== state.side && state.activeRestraint ?
+        { ...poseState, activeRestraint: null } : poseState;
+      const frame = { ...pose(supportState, mode), mode, side };
+      if (rigs[0].isChain) frame.linked = stanceLink(state, mode, side);
+      return frame;
+    });
+  }
+
+  function pathBaseline(state, views, bilateral) {
+    if (!state.pathLengths) return;
+    const key = [state.side, state.topic, state.stanceTask, bilateral].join('/');
+    if (key !== baselineKey) {
+      const neutral = { ...state, angle: 0, mode: 'Normal', activeRestraint: null, ap: 0, rotation: 0, coronal: 0,
+        scenario: null, patellaShift: 0, patellaTilt: 0, fibulaGlide: 0, fibulaTurn: 0 };
+      const normal = views.map(({ side }) => ({ side, mode: 'Normal' }));
+      if (bilateral) {
+        neutral.motionCase = { ...state.motionCase, phase: 0, mode: 'normal' };
+        baseline = solveStance(stance, framesFor(neutral, normal, true), neutral).selectedLength;
+      } else {
+        applyPose(rigs[0], pose(neutral, 'Normal'), state.chain);
+        baseline = measureLigaments(rigs[0], state.visible)[state.topic];
+      }
+      baselineKey = key;
+    }
+    return baseline;
+  }
+
+  function colorSelected(rig, state, lengths) {
+    const shape = rig.ligaments[state.topic];
+    if (shape) colorRepresentative(shape, lengths[state.topic], state.pathBaseline);
+  }
+
   function draw() {
     if (stage.hidden || document.hidden) return;
     controls.update();
@@ -889,19 +935,35 @@ export async function createViewer(stage, panes, getState, onMetrics, onPick) {
       .map(mode => ({ side: state.side, mode }));
     const viewKey = [state.bilateral, state.side, ...views.map(({ mode, side }) => mode + side)].join();
     if (needsPose || renderedViews !== viewKey) {
-      const poseState = bilateral && state.hyper ? { ...state, hyper: false } : state;
-      lastFrames = views.map(({ mode, side }) => {
-        const supportState = bilateral && side !== state.side && state.activeRestraint ?
-          { ...poseState, activeRestraint: null } : poseState;
-        const frame = { ...pose(supportState, mode), mode, side };
-        if (rigs[0].isChain) frame.linked = stanceLink(state, mode, side);
-        return frame;
-      });
-      const viewState = chain === state.chain ? state : { ...state, chain };
+      const pathReference = pathBaseline(state, views, bilateral);
+      lastFrames = framesFor(state, views, bilateral);
+      const viewState = { ...state, chain, pathBaseline: pathReference };
       const posedRigs = bilateral ? stance.legs : rigs;
-      let lengths, reference, pelvis;
+      let lengths, reference, pelvis, selectedLength, normalResult;
       if (bilateral) {
-        ({ lengths, reference, pelvis } = solveStance(stance, lastFrames, viewState));
+        if (state.paired) {
+          if (!comparisonStance) {
+            const [model, region, spineModel] = stanceModels;
+            comparisonStance = makeStance(model, panes[1], region, spineModel);
+          }
+          const normalState = { ...viewState, mode: 'Normal', activeRestraint: null,
+            motionCase: { ...state.motionCase, mode: 'normal' } };
+          const normalFrames = framesFor(normalState, views.map(({ side }) => ({ side, mode: 'Normal' })), true);
+          const normal = solveStance(stance, normalFrames, normalState);
+          for (const [index, leg] of stance.legs.entries()) {
+            const colorState = leg.side === state.side ? normalState : { ...normalState, pathBaseline: undefined };
+            colorSelected(leg, colorState, normal.lengths[index]);
+          }
+          normalResult = { ...normal, frames: normalFrames };
+        }
+        const activeStance = state.paired ? comparisonStance : stance;
+        ({ lengths, reference, pelvis, selectedLength } = solveStance(activeStance, lastFrames, viewState));
+        if (state.paired) {
+          for (const [index, leg] of activeStance.legs.entries()) {
+            const colorState = leg.side === state.side ? viewState : { ...viewState, pathBaseline: undefined };
+            colorSelected(leg, colorState, lengths[index]);
+          }
+        }
       } else {
         lengths = lastFrames.map((frame, index) => {
           const rig = rigs[index];
@@ -929,7 +991,11 @@ export async function createViewer(stage, panes, getState, onMetrics, onPick) {
           }
         }
       }
-      onMetrics(lastFrames, lengths, reference, pelvis);
+      if (state.motionLab && !state.paired) {
+        const index = bilateral && state.side === 'right' ? 1 : 0;
+        colorSelected(posedRigs[index], viewState, lengths[index]);
+      }
+      onMetrics(lastFrames, lengths, reference, pelvis, { selectedLength, pathReference, normalResult });
       updateCanvasLabel();
       needsPose = false;
       renderedViews = viewKey;
@@ -944,10 +1010,11 @@ export async function createViewer(stage, panes, getState, onMetrics, onPick) {
     renderer.clear();
     renderer.setScissorTest(true);
     if (bilateral) {
-      panes[1].hidden = true;
-      stance.pane.querySelector('.pane-title').textContent =
+      panes[1].hidden = !state.paired;
+      if (!state.paired) stance.pane.querySelector('.pane-title').textContent =
         state.stanceTask === 'calfRaise' ? '雙前足接觸 · CKC' : '雙足固定 · CKC';
       renderPane(stance.scene, stance.pane, stance.labelRigs, bounds, state);
+      if (state.paired) renderPane(comparisonStance.scene, comparisonStance.pane, comparisonStance.labelRigs, bounds, state);
     } else {
       rigs.forEach((rig, index) => {
         const frame = lastFrames[index];

@@ -64,7 +64,11 @@
           <select id="motion-demo"></select>
         </div>
         <div id="motion-modes" class="seg motion-modes" role="group" aria-label="動作狀態" hidden></div>
-        <div class="stage pelvis-stage motion-stage-wrap">
+        <div class="motion-display-controls">
+          <label class="check" id="motion-paired-label" hidden><input type="checkbox" id="motion-paired"> 正常與異常同步比較</label>
+          <label class="check"><input type="checkbox" id="motion-path-lengths" aria-controls="motion-length-legend"> 代表束長度變化</label>
+        </div>
+        <div class="stage pelvis-stage motion-stage-wrap" id="motion-stage-wrap">
           <div class="stage motion-stage" id="motion-local-stage">
             <div class="panes motion-panes" id="motion-local-panes">
               <div class="pane"><span class="pane-title sr-only"></span></div>
@@ -73,11 +77,19 @@
           </div>
           <div class="stage motion-stage" id="motion-functional-stage" hidden>
             <div class="panes motion-panes" id="motion-functional-panes">
-              <div class="pane"><span class="pane-title sr-only"></span></div>
-              <div class="pane" hidden><span class="pane-title sr-only"></span></div>
+              <div class="pane"><span class="pane-title sr-only" id="motion-normal-caption">正常</span></div>
+              <div class="pane" hidden><span class="pane-title" id="motion-active-caption"></span></div>
             </div>
           </div>
           <div id="motion-status" class="viewer-status" role="status">載入 3D 模型…</div>
+        </div>
+        <div class="motion-length-legend" id="motion-length-legend" hidden>
+          <ul aria-label="代表束長度圖例">
+            <li><i class="shorter"></i> 縮短</li>
+            <li><i class="near"></i> 接近基準（±0.5%）</li>
+            <li><i class="longer"></i> 拉長</li>
+          </ul>
+          <p id="motion-length-basis"></p>
         </div>
         <div class="camera-bar">
           <div class="camera-buttons" id="motion-views" role="group" aria-label="視角">
@@ -102,6 +114,7 @@
           <p id="motion-chain" class="motion-chain" hidden></p>
           <p id="motion-description"></p>
           <p id="motion-response"></p>
+          <p id="motion-metric-order" class="fine" hidden>數值順序為正常 ／ 異常。</p>
           <dl id="motion-metrics" class="info-list motion-metrics"></dl>
           <label class="slider" for="motion-opacity">骨骼不透明度
             <input type="range" id="motion-opacity" min="24" max="100" value="84">
