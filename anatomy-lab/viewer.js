@@ -980,15 +980,18 @@ export async function createViewer(stage, panes, getState, onMetrics, onPick) {
           reference = measureLigaments(referenceRig, state.visible);
         }
       }
-      for (const [index, poseLengths] of lengths.entries()) {
-        for (const [id, ligament] of Object.entries(posedRigs[index].ligaments)) {
-          if (!(id in poseLengths)) continue;
-          const ratio = poseLengths[id] / reference[id];
-          const teachingColor = ratio > 1.12 ? 0xec7d6f : ratio > 1.04 ? 0xf4c35d : 0x6dd9a6;
-          const color = state.lengthColors ? teachingColor : structures[id].color;
-          for (const { mesh } of ligament.ribbons) {
-            mesh.material.color.setHex(color);
-            if (state.highlight === id) mesh.material.emissive.setHex(color);
+      // Paired scenes already have their own colors and shared start reference.
+      if (!state.paired) {
+        for (const [index, poseLengths] of lengths.entries()) {
+          for (const [id, ligament] of Object.entries(posedRigs[index].ligaments)) {
+            if (!(id in poseLengths)) continue;
+            const ratio = poseLengths[id] / reference[id];
+            const teachingColor = ratio > 1.12 ? 0xec7d6f : ratio > 1.04 ? 0xf4c35d : 0x6dd9a6;
+            const color = state.lengthColors ? teachingColor : structures[id].color;
+            for (const { mesh } of ligament.ribbons) {
+              mesh.material.color.setHex(color);
+              if (state.highlight === id) mesh.material.emissive.setHex(color);
+            }
           }
         }
       }

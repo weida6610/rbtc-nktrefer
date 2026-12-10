@@ -113,7 +113,9 @@ export function upperPose(task, phase, tissue, mode, selectedSide) {
   for (const side of ['right', 'left']) {
     const mirrored = side === 'left';
     const mirror = vector => { if (mirrored) vector.x *= -1; return vector; };
-    const stimulus = (side === selectedSide ? response : upperModes.normal.response) * demand;
+    // The reference and support arm share the task pose. Only the selected
+    // arm receives the signed deviation from that reference.
+    const stimulus = side === selectedSide ? difference : 0;
     const { clavicle, scapula, shoulder } = shoulderPose(setup, axis, stimulus);
     const hand = mirror(setup.grip.clone());
     if (task === 'press' && side === selectedSide) {

@@ -153,8 +153,9 @@ function sync() {
       : state.functional === 'calfRaise' ? '雙側閉鎖鏈｜兩側前足接觸固定'
       : region === 'upper' ? '雙側閉鎖鏈｜雙手握點固定' : '雙側閉鎖鏈｜雙足固定';
     el('description').textContent = exercise.description;
+    const observation = exercise.chain === 'open' ? lesson.openObserved ?? lesson.observed : lesson.observed;
     el('response').textContent = (state.mode === 'normal' ? '正常參照。' : sideName() + ' · ' + modes[state.mode] + '。') +
-      lesson.observed + ' 這是設定的代償情境，單憑動作無法判定韌帶狀態。';
+      observation + ' 這是設定的代償情境，單憑動作無法判定韌帶狀態。';
   }
 
   el('views').querySelector('[data-view=posterolateral]').hidden = state.panel !== 'functional' || region === 'upper';
