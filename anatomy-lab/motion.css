@@ -97,3 +97,5 @@
   .motion-modes { margin-inline: 9px; }
   .region-links { gap: clamp(8px, 3.5vw, 20px); }
 }
+
+.motion-viewer .camera-bar, .motion-viewer .camera-buttons { flex-wrap: wrap; }

@@ -129,7 +129,7 @@ function sync() {
 
   if (anatomical) {
     el('description').textContent = motion().detail;
-    el('response').textContent = '';
+    el('response').textContent = '角度與位移為示範設定。代表束路徑長度只描述模型幾何，無法推算韌帶張力。';
   } else {
     const exercise = cases[state.functional];
     el('chain').textContent = exercise.chain === 'open' ? '開放鏈｜手與負重一起移動'
@@ -137,9 +137,10 @@ function sync() {
       : region === 'upper' ? '雙側閉鎖鏈｜雙手握點固定' : '雙側閉鎖鏈｜雙足固定';
     el('description').textContent = exercise.description;
     el('response').textContent = (state.mode === 'normal' ? '正常參照。' : sideName() + ' · ' + modes[state.mode] + '。') +
-      lesson.observed + ' 角度與代償路徑為教學示意。';
+      lesson.observed + ' 這是設定的代償情境，單憑動作無法判定韌帶狀態。';
   }
 
+  el('views').querySelector('[data-view=posterolateral]').hidden = state.panel !== 'functional' || region === 'upper';
   for (const [group, key] of [['topics', 'topic'], ['panels', 'panel'], ['views', 'view'], ['sides', 'side'], ['modes', 'mode']]) {
     for (const button of el(group).querySelectorAll('button')) {
       button.setAttribute('aria-pressed', String(button.dataset[key] === state[key]));
@@ -270,7 +271,7 @@ bindGroup('sides', 'side', next => {
   state.side = next;
   sync();
   frame();
-  if (state.panel === 'local') activeEngine?.view(state.view, state, motion());
+  activeEngine?.view(state.view, state, motion());
 });
 bindGroup('views', 'view', next => {
   state.view = next;

@@ -11,12 +11,26 @@ const hipPivot = vec(chainLandmarks.hip);
 const sacrumPivot = vec([0.74, 4.85, -0.43]);
 const lumbarPivot = vec([0.74, 5.20, -0.13]);
 const midline = chainLandmarks.pelvisMidline;
-const heading = { anterior: [-0.18, 0.05, 1], posterior: [-0.18, 0.05, -1], lateral: [-1, 0.06, 0.18] };
+const heading = { oblique: [-0.85, 0.26, 1], anterior: [-0.18, 0.05, 1], posterior: [-0.18, 0.05, -1], lateral: [-1, 0.06, 0.18] };
 const angle = THREE.MathUtils.degToRad;
 
 function pivotBone(bone, pivot, rotation) {
   bone.quaternion.copy(rotation);
   bone.position.copy(pivot).sub(pivot.clone().applyQuaternion(rotation));
+}
+
+const orientation = new THREE.Quaternion();
+const turn = new THREE.Quaternion();
+
+export function applyPelvicPose(bones, frame) {
+  pivotBone(bones.femur, hipPivot, orientation.setFromAxisAngle(x, -angle(frame.flexion))
+    .multiply(turn.setFromAxisAngle(z, -angle(frame.abduction)))
+    .multiply(turn.setFromAxisAngle(y, -angle(frame.external))));
+  bones.pelvis_right.position.y = frame.pubicShear;
+  bones.femur.position.y += frame.pubicShear;
+  pivotBone(bones.sacrum, sacrumPivot, orientation.setFromAxisAngle(x, angle(frame.nutation)));
+  pivotBone(bones.lumbar, lumbarPivot, orientation.setFromAxisAngle(z, -angle(frame.lumbarBend))
+    .multiply(turn.setFromAxisAngle(y, angle(frame.lumbarTurn))));
 }
 
 export async function createPelvisViewer(stage) {
@@ -63,8 +77,6 @@ export async function createPelvisViewer(stage) {
   let side = 'right';
   let width, height;
   let dirty = true;
-  const orientation = new THREE.Quaternion();
-  const turn = new THREE.Quaternion();
 
   function setView(view) {
     const vector = vec(heading[view] ?? heading.anterior);
@@ -99,14 +111,7 @@ export async function createPelvisViewer(stage) {
   function apply(frame) {
     root.scale.x = 1;
     root.position.x = 0;
-    pivotBone(bones.femur, hipPivot, orientation.setFromAxisAngle(x, -angle(frame.flexion))
-      .multiply(turn.setFromAxisAngle(z, -angle(frame.abduction)))
-      .multiply(turn.setFromAxisAngle(y, -angle(frame.external))));
-    bones.pelvis_right.position.y = frame.pubicShear;
-    bones.femur.position.y += frame.pubicShear;
-    pivotBone(bones.sacrum, sacrumPivot, orientation.setFromAxisAngle(x, angle(frame.nutation)));
-    pivotBone(bones.lumbar, lumbarPivot, orientation.setFromAxisAngle(z, -angle(frame.lumbarBend))
-      .multiply(turn.setFromAxisAngle(y, angle(frame.lumbarTurn))));
+    applyPelvicPose(bones, frame);
     root.updateMatrixWorld(true);
     const length = tissues[active].update({ groups: bones });
     if (side === 'left') {

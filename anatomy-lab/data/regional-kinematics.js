@@ -121,6 +121,7 @@ export function wristCarpalFrames(motion, response) {
 
 const shoulder = vector([-1.64, 1.14, -0.067]);
 const elbowJoint = vector([-2.15, -1.60, -0.10]);
+const humeralAxis = elbowJoint.clone().sub(shoulder).normalize();
 const wristJoint = vector([-2.51, -3.94, 0.38]);
 const sternal = vector([-0.19, 1.24, 0.56]);
 const ac = vector([-1.43, 1.45, -0.13]);
@@ -134,21 +135,26 @@ export function upperLocalFrames(tissue, settings, wrist) {
   const { elevation = 0, plane = 0, shoulderTurn = 0, elbow = 0, roll = supinationFromNeutral, valgus = 0,
     wrist: flex = 0, deviation = 0, shrug = 0 } = settings;
   const clavicle = pivoted(sternal, spin(2, -elevation * 0.16 - shrug));
-  const scapula = pivoted(ac, spin(1, -plane * 0.10).multiply(spin(2, -elevation * 0.25 - shrug)),
+  const scapula = pivoted(ac, spin(1, -plane * Math.min(1, elevation / 90) * 0.10).multiply(spin(2, -elevation * 0.25 - shrug)),
     inFrame(ac, clavicle).sub(ac));
-  const liftAxis = vector([Math.sin(MathUtils.degToRad(plane)), 0, -Math.cos(MathUtils.degToRad(plane))]);
+  const liftAxis = vector([-Math.sin(MathUtils.degToRad(plane)), 0, -Math.cos(MathUtils.degToRad(plane))]);
   const lift = new Quaternion().setFromAxisAngle(liftAxis, MathUtils.degToRad(elevation));
-  const humerus = pivoted(shoulder, lift.multiply(spin(1, shoulderTurn)), inFrame(shoulder, scapula).sub(shoulder));
-  const ulna = composed(pivoted(elbowJoint, spin(2, valgus).multiply(spin(0, -elbow))), humerus);
+  const humerus = pivoted(shoulder, lift.multiply(new Quaternion().setFromAxisAngle(humeralAxis, MathUtils.degToRad(shoulderTurn))), inFrame(shoulder, scapula).sub(shoulder));
+  const ulna = composed(pivoted(elbowJoint, spin(2, -valgus).multiply(spin(0, -elbow))), humerus);
   const rollRadians = MathUtils.degToRad(supinationFromNeutral - roll);
   const radioulnarRotation = new Quaternion().setFromAxisAngle(radioulnarAxis, rollRadians);
   const radius = composed(pivoted(radialHead, radioulnarRotation), ulna);
   const hand = composed(pivoted(wristJoint, spin(0, flex).multiply(spin(2, deviation))), radius);
-  const proxy = Math.max(Math.abs(deviation) / 24, Math.abs(flex) / 47) * 0.46;
+  // Proximal carpals flex with radial deviation and extend with ulnar
+  // deviation. Angles are illustrative; the distal row follows the hand.
+  const carpalFrames = Object.entries(carpals).map(([id, center]) => {
+    const coupling = { hand_1: 0.57, hand_2: 0.39, hand_3: 0.32, hand_7: 0 }[id];
+    const correction = coupling * (deviation - flex * 0.65);
+    return [id, composed(pivoted(vector(center), spin(0, correction)), hand)];
+  });
   return {
     clavicle, scapula, humerus, ulna, radius, hand,
     oppositeClavicle: { rotation: new Quaternion(), position: new Vector3(), mirrored: true },
-    ...Object.fromEntries(Object.entries(wristCarpalFrames(wrist ? wristTissues[tissue].motion : '', proxy))
-      .map(([id, frame]) => [id, composed(frame, hand)])),
+    ...Object.fromEntries(carpalFrames),
   };
 }

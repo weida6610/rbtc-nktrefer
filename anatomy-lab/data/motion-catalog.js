@@ -95,10 +95,23 @@ export const cases = {
 
 const local = (label, detail, end, view = 'oblique') => ({ label, detail, end, view });
 const flexKnee = local('膝屈曲與回程', '觀察股骨、脛骨與髕骨在屈伸中各自的相對位置。', { angle: 75 });
+// The local viewer drives one progress slider at a preset knee angle.
+const localKneeText = {
+  'ACL-02': ['前移控制不足', '保持屈膝 43°，拖動進度比較脛骨前移與 ACL 路徑。'],
+  'ACL-03': ['前移合併旋轉', '保持屈膝 34°，觀察脛骨同時前移與旋轉。'],
+  'ACL-04': ['伸直位前移與旋轉', '膝維持伸直，觀察脛骨前移合併小幅旋轉。'],
+  'PCL-02': ['後移控制不足', '保持屈膝 57°，觀察脛骨後移與 PCL 路徑。'],
+  'PCL-04': ['屈膝位脛骨後移', '保持屈膝 65°，由側面觀察脛骨相對股骨的後移。'],
+  'MCL-02': ['外翻合併旋轉', '保持屈膝 40°，觀察脛骨外翻與旋轉時的內側間隙。'],
+  'LCL-02': ['內翻合併相對旋轉', '保持屈膝 43°，觀察脛骨內翻與旋轉時的外側間隙。'],
+  'PAT-01': ['髕骨外移與髕腱走向', '保持屈膝 22°，比較髕骨外移前後的髕腱走向。'],
+  'MPR-01': ['早期屈膝的髕骨外移', '固定早期屈膝姿勢，觀察髕骨外移時內側支持帶與 MPFL 的幾何變化。'],
+  'PTF-P1': ['腓骨頭向前滑移', '從後外側觀察腓骨頭相對脛骨的前移，以及後側代表束的走向。'],
+};
 const kneeMotions = Object.fromEntries(Object.entries(scenarios).map(([id, items]) => [id, [
   flexKnee,
   ...items.filter(item => !item.restraint).map(item => ({
-    label: item.title, detail: item.description,
+    label: localKneeText[item.id]?.[0] ?? item.title, detail: localKneeText[item.id]?.[1] ?? item.description,
     end: {
       angle: item.angle, ap: item.ap, rotation: item.rotation, coronal: item.coronal,
       patellaShift: item.patellaShift, patellaTilt: item.patellaTilt, fibulaGlide: item.fibulaGlide, fibulaTurn: item.fibulaTurn,
@@ -107,10 +120,11 @@ const kneeMotions = Object.fromEntries(Object.entries(scenarios).map(([id, items
   })),
 ]]));
 
+const positioned = (demo, start) => ({ ...demo, start });
 const scapulaRaise = local('肩胛與鎖骨隨舉手上轉', '觀察鎖骨與肩胛之間的連動，以及附著點的相對位置。', { elevation: 118 });
-const reachForward = local('肩屈曲與前伸', '沿矢狀面抬起上臂，觀察盂肱關節與肩胛骨。', { elevation: 110, plane: 77 });
-const lateralRotate = local('外展位加肩外旋', '觀察外展後加入外旋，查看肱骨近端與肩胛盂緣的相對位置。',
-  { elevation: 81, shoulderTurn: 41, elbow: 68 });
+const reachForward = positioned(local('肩屈曲與前伸', '沿矢狀面抬起上臂，觀察盂肱關節與肩胛骨。', { elevation: 110, plane: 90 }, 'lateral'), { plane: 90 });
+const lateralRotate = positioned(local('外展位加肩外旋', '觀察外展後加入外旋，查看肱骨近端與肩胛盂緣的相對位置。',
+  { elevation: 81, shoulderTurn: 41, elbow: 68 }), { elevation: 81, elbow: 68 });
 const elbowFlex = local('肘屈曲與伸直', '由肱骨、尺骨與橈骨的相對位置觀察屈伸。', { elevation: 24, elbow: 102 });
 const forearmMotion = (label, detail, roll) => ({
   ...local(label, detail, { elbow: 90, roll }),
@@ -141,21 +155,21 @@ export const localMotions = {
   AC: [scapulaRaise, reachForward],
   CH: [lateralRotate, reachForward],
   GH: [lateralRotate, reachForward],
-  posteriorCapsule: [reachForward, local('肩水平內收', '觀察上臂向胸前移動時，盂肱關節後側相對位置。',
-    { elevation: 88, plane: 115, shoulderTurn: -16, elbow: 28 })],
-  UCL: [elbowFlex, local('肘外翻方向的相對微動', '在輕屈肘位置觀察肱骨內側和尺骨的代表束。',
-    { elbow: 31, valgus: 11 })],
-  RCL: [elbowFlex, local('肘內翻方向的相對微動', '在輕屈肘位置觀察肱骨外側到環狀韌帶區的代表束。',
-    { elbow: 31, valgus: -11 })],
+  posteriorCapsule: [reachForward, positioned(local('肩水平內收', '觀察上臂向胸前移動時，盂肱關節後側相對位置。',
+    { elevation: 90, plane: 115, elbow: 28 }), { elevation: 90, elbow: 28 })],
+  UCL: [elbowFlex, positioned(local('肘外翻方向的相對微動', '在輕屈肘位置觀察肱骨內側和尺骨的代表束。',
+    { elbow: 31, valgus: 6 }), { elbow: 31 })],
+  RCL: [elbowFlex, positioned(local('肘內翻方向的相對微動', '在輕屈肘位置觀察肱骨外側到環狀韌帶區的代表束。',
+    { elbow: 31, valgus: -6 }), { elbow: 31 })],
   annular: [pronation, supination],
   RSC: [wristExtend, ulnar], LRL: [wristExtend, ulnar], SRL: [wristExtend, wristFlex],
   DRC: [wristFlex, radial], DIC: [wristFlex, ulnar], SLIL: [radial, ulnar], LTIL: [ulnar, wristFlex],
   TFCC: [pronation, supination, ulnar],
-  ATFL: [plantar, local('蹠屈位距骨前移', '固定蹠屈角度，觀察距骨前移與腓骨遠端到距骨頸的幾何變化。',
-    { pitch: -21, glide: 0.16 })],
+  ATFL: [plantar, positioned(local('蹠屈位距骨前移', '固定蹠屈角度，觀察距骨前移與腓骨遠端到距骨頸的幾何變化。',
+    { pitch: -21, glide: 0.035 }), { pitch: -21 })],
   CFL: [inverting, dorsi],
-  PTFL: [dorsi, local('背屈位距骨後移', '比較輕度背屈下距骨後移與後外側代表束的路徑。',
-    { pitch: 18, glide: -0.14 })],
+  PTFL: [dorsi, positioned(local('背屈位距骨後移', '比較輕度背屈下距骨後移與後外側代表束的路徑。',
+    { pitch: 18, glide: -0.035 }), { pitch: 18 })],
   deltoid: [everting, local('踝外旋方向的相對運動', '看內踝到距骨與跟骨的附著點如何改變相對位置。',
     { turn: -16, hindfoot: -8 })],
   extensor: [dorsi, plantar], flexor: [everting, dorsi],
@@ -175,6 +189,8 @@ export const sources = {
   ],
   upper: [
     ['腕關節內在與外在韌帶', wristSource], ['腕韌帶解剖及傷害回顧', wristReview],
+    ['腕骨動態斷層運動學', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC7736028/'],
+    ['肘部韌帶附著研究', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10585480/'],
     ['前臂旋轉與橈尺關節', 'https://pubmed.ncbi.nlm.nih.gov/20696507/'],
     ['引體向上的肩胛運動學', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4916995/'],
   ],

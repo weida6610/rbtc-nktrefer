@@ -16,8 +16,9 @@ export function reflectRotation(rotation) {
   return new Quaternion(rotation.x, -rotation.y, -rotation.z, rotation.w);
 }
 
-export function fitSharedPelvis(leftDrives, driverHip, desiredRotation, supportReach, supportAnkle = ankleCenter) {
-  const driverSocket = leftDrives ? leftHip : hipCenter;
+export function fitSharedPelvis(leftDrives, driverHip, desiredRotation, supportReach, supportAnkle = ankleCenter, driverSocketLift = 0) {
+  const driverSocket = (leftDrives ? leftHip : hipCenter).clone();
+  driverSocket.y += driverSocketLift;
   const supportSocket = leftDrives ? hipCenter : leftHip;
   const worldDriverHip = leftDrives ? reflectPoint(driverHip) : driverHip;
   const worldSupportAnkle = leftDrives ? supportAnkle : reflectPoint(supportAnkle);

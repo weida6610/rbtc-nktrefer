@@ -8,7 +8,7 @@ const down = v(0, -1, 0);
 const rotation = (axis, degrees) => new Quaternion().setFromAxisAngle(axis, MathUtils.degToRad(degrees));
 const orientation = (rest, next) => new Quaternion().setFromUnitVectors(rest, next.clone().normalize());
 
-// Shared coordinates in the neutral BodyParts3D asset, expressed in cm.
+// Shared coordinates in the neutral BodyParts3D asset, one model unit per 100 mm.
 const sternalJoint = v(-0.19, 1.24, 0.56);
 const acJoint = v(-1.43, 1.45, -0.13);
 const shoulderJoint = v(-1.64, 1.14, -0.067);

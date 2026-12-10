@@ -142,7 +142,12 @@ export function stanceAdjustment(region, topic, task, phase, mode) {
     else adjustment.lean = restraint.amount * 2.4 * weight;
   } else if (region === 'hip') {
     const [axis, magnitude] = pelvisCases[topic];
-    const quantity = magnitude * weight;
+    // The extension challenge is loaded as the subject returns to standing.
+    const extensionRange = Math.max(0, 1 - phase / 0.5);
+    const demand = topic === 'iliofemoral'
+      ? response * extensionRange ** 2 * (3 - 2 * extensionRange)
+      : weight;
+    const quantity = magnitude * demand;
     if (axis === 'extension' || axis === 'abduction') {
       adjustment.hipAxis = axis;
       adjustment.hipResponse = quantity;

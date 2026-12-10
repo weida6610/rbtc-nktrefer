@@ -12,8 +12,8 @@ const headings = {
 const framing = {
   ankle: { center: [0, -3.46, 0.30], height: 1.54, width: 1.1 },
   spine: { center: [0.74, 5.55, -0.14], height: 1.99, width: 1.05 },
-  arm: { center: [-1.80, -0.40, 0.06], height: 4.50, width: 3.20 },
-  elbow: { center: [-2.05, -1.15, 0.73], height: 3.1, width: 2.1 },
+  arm: { center: [-1.80, 0.12, 0.06], height: 5.05, width: 4.7 },
+  elbow: { center: [-2.05, -1.65, 0.73], height: 3.65, width: 2.8 },
   wrist: { center: [-2.48, -3.94, 0.41], height: 1.34, width: 0.88 },
   forearmRotation: { center: [-2.41, -1.24, 1.55], height: 1.92, width: 2.35 },
   wristRotation: { center: [-2.47, -1.20, 2.15], height: 1.18, width: 1.05 },

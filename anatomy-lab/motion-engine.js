@@ -17,6 +17,11 @@ const angleNames = {
   shoulderTurn: '肩外旋', shrug: '肩帶抬高', plane: '抬舉方向',
 };
 
+const negativeNames = {
+  flexion: '髖伸展', abduction: '髖內收', external: '髖內旋', nutation: '薦骨反點頭',
+  pitch: '踝蹠屈', hindfoot: '距下外翻', flex: '腰椎後伸', wrist: '腕屈曲',
+  valgus: '肘內翻', deviation: '腕橈偏', shoulderTurn: '肩內旋', shrug: '肩帶下沉',
+};
 function interpolate(demo, phase) {
   const t = smoothstep(phase);
   return Object.fromEntries(Object.entries(demo.end).filter(([, value]) => value != null).map(([key, end]) => {
@@ -26,12 +31,15 @@ function interpolate(demo, phase) {
 }
 
 function localRows(settings, length) {
-  const rows = Object.entries(settings).filter(([id]) => angleNames[id]).map(([id, value]) => [angleNames[id], degrees(value)]);
+  const rows = Object.entries(settings).filter(([id]) => angleNames[id]).map(([id, value]) =>
+    value < 0 && negativeNames[id] ? [negativeNames[id], degrees(-value)] : [angleNames[id], degrees(value)]);
+  if (settings.glide !== undefined) rows.push(['距骨' + (settings.glide < 0 ? '後移' : '前移'), (Math.abs(settings.glide) * 100).toFixed(1) + ' mm']);
   if (settings.roll !== undefined) {
     const roll = settings.roll;
     const value = Math.abs(roll) < 0.05 ? '中立' : (roll > 0 ? '旋前 ' : '旋後 ') + degrees(Math.abs(roll));
     rows.push(['前臂旋轉', value]);
   }
+  if (settings.pubicShear !== undefined) rows.push(['左右恥骨相對剪移', (settings.pubicShear * 100).toFixed(1) + ' mm']);
   if (length !== undefined) rows.push(['代表束路徑長度', (length * 100).toFixed(1) + ' mm']);
   return rows;
 }
@@ -131,7 +139,7 @@ export async function createMotionEngine(stage, panes, region, panel, report) {
     let layerKey;
     return {
       view(view) {
-        viewer.setView(view === 'oblique' ? 'anterior' : view);
+        viewer.setView(view);
       },
       render(state, demo) {
         const key = [state.topic, state.side, state.opacity, state.markers].join();

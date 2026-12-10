@@ -153,7 +153,7 @@ function makeLigament(id, scene, spec = structures[id]) {
   };
 }
 
-export { litScene, makeLigament, material };
+export { litScene, makeLigament, material, makeStance, applyPose, solveStance, stanceLink };
 
 function litScene() {
   const scene = new THREE.Scene();
@@ -596,14 +596,14 @@ function showStanceTissues(stance, state) {
   }
 }
 
-function shapeStanceTorso(stance, state, linked) {
+function shapeStanceTorso(stance, state, linked, socketLift) {
   if (!state.motionCase) return;
   const pivot = vec([0.74, 5.02, -0.36]);
   const sacrum = pivoted(pivot, spin(0, linked.sacral ?? 0));
   stance.sacrum.position.copy(sacrum.position);
   stance.sacrum.quaternion.copy(sacrum.rotation);
-  stance.rightHip.position.y = state.side === 'right' ? (linked.ring ?? 0) * 0.009 : 0;
-  stance.leftHip.position.y = state.side === 'left' ? (linked.ring ?? 0) * 0.009 : 0;
+  stance.rightHip.position.y = state.side === 'right' ? socketLift : 0;
+  stance.leftHip.position.y = state.side === 'left' ? socketLift : 0;
   const frames = spineFrames({ ...(linked.spine ?? {
     flex: state.motionCase.region === 'hip' ? 8 * state.motionCase.phase : 0,
     bend: linked.lumbar ?? 0, twist: (linked.lumbar ?? 0) * 0.38,
@@ -637,14 +637,16 @@ function solveStance(stance, frames, state) {
   const supportHip = hipPosition(support);
   const reach = support.tibia.position.distanceTo(supportHip) + support.tibia.position.distanceTo(support.activeAnkle);
   const driverMotion = frames[driverIndex].linked;
-  const pelvis = fitSharedPelvis(leftDrives, hipPosition(driver), pelvisRotation(driverMotion), reach, support.activeAnkle);
+  // The active hemipelvis carries its acetabulum during pubic shear.
+  const socketLift = (driverMotion.ring ?? 0) * 0.009;
+  const pelvis = fitSharedPelvis(leftDrives, hipPosition(driver), pelvisRotation(driverMotion), reach, support.activeAnkle, socketLift);
   if (pelvis.supportHip.distanceToSquared(supportHip) > 1e-10) {
     fitSupportLeg(support, supportFrame, pelvis.supportHip, supportHip);
     applyVisibility(support, state, supportFrame);
   }
   stance.pelvis.position.copy(pelvis.position);
   stance.pelvis.quaternion.copy(pelvis.rotation);
-  shapeStanceTorso(stance, state, driverMotion);
+  shapeStanceTorso(stance, state, driverMotion, socketLift);
   showStructure('pelvis', stance.pelvis, state);
   const lengths = stance.legs.map((rig, index) => {
     readHip(rig, frames[index].linked, rig.side === 'left' ? reflectRotation(pelvis.rotation) : pelvis.rotation);

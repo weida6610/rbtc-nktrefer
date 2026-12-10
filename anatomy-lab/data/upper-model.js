@@ -6,7 +6,8 @@ const clavicle = point => anchor('clavicle', point);
 const scapula = point => anchor('scapula', point);
 const humerus = point => anchor('humerus', point);
 const ulna = point => anchor('ulna', point);
-const radius = point => anchor('radius', point);
+// Midpoint on the lateral arc of the annular band, in the ulnar frame.
+const annularJunction = ulna([-2.48, -1.73, -0.0775]);
 
 export const upperTissues = {
   interclavicular: ribbon('鎖骨內端上移', 'medialRise',
@@ -39,7 +40,7 @@ export const upperTissues = {
       { end: ulna([-2.02, -1.71, -0.24]) },
     ]),
   RCL: ribbon('肘外側相對偏移', 'lateralElbow',
-    humerus([-2.39, -1.51, -0.11]), radius([-2.38, -1.77, -0.04]), 0x7be8cb, 0.05),
+    humerus([-2.39, -1.51, -0.11]), annularJunction, 0x7be8cb, 0.05),
   annular: {
     // Both ends stay on the ulnar notch as the radial head rotates inside the band.
     ...ribbon('橈骨頭相對尺骨微移', 'radialHead',
