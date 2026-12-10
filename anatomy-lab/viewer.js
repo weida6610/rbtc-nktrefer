@@ -918,6 +918,7 @@ export async function createViewer(stage, panes, getState, onMetrics, onPick) {
     if (!dirty) return;
     dirty = false;
     const state = getState();
+    if (state.motionLab && state.bilateral && !rigs[0].isChain) return;
     const chain = rigs[0].isChain ? 'CKC' : state.chain;
     const bilateral = rigs[0].isChain && state.bilateral;
     const labelRigs = bilateral ? stance.labelRigs : rigs;
