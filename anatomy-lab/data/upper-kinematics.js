@@ -103,8 +103,8 @@ export function upperPose(task, phase, tissue, mode, selectedSide) {
   const demand = 0.09 + 0.91 * Math.sin(phase * Math.PI / 2) ** 1.45;
   const difference = upperModes[mode].deviation * demand;
   const sideSign = selectedSide === 'left' ? -1 : 1;
-  const torsoRotation = rotation(z, sideSign * 6.5 * difference)
-    .multiply(rotation(y, sideSign * 5.5 * difference)).multiply(rotation(x, setup.pitch));
+  const torsoRotation = rotation(z, sideSign * 7.1 * difference)
+    .multiply(rotation(y, sideSign * 6.1 * difference)).multiply(rotation(x, setup.pitch));
   const inverseTorso = torsoRotation.clone().invert();
   const torso = { rotation: torsoRotation, position: setup.center.clone() };
   const arms = {};

@@ -84,6 +84,6 @@ export const upperTasks = {
 
 export const upperModes = {
   normal: { label: 'Normal', deviation: 0 },
-  low: { label: '限制不足', deviation: 1.2 },
-  high: { label: '限制過度', deviation: -1.1 },
+  low: { label: '限制不足', deviation: 1.85 },
+  high: { label: '限制過度', deviation: -1.75 },
 };

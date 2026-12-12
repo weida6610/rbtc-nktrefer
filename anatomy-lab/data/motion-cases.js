@@ -6,7 +6,7 @@ import { wristDirections } from './regional-kinematics.js';
 
 export const modes = { normal: '正常', low: '限制不足', high: '限制過度' };
 // Amplified offsets for teaching at the scale of the full-body view.
-const amplitudes = { normal: 0, low: 1.8, high: -1.55 };
+const amplitudes = { normal: 0, low: 2.55, high: -2.4 };
 const lesson = (focus, cue, strategy, observed) => ({ focus, cue, strategy, observed });
 
 export const lessons = {
@@ -136,7 +136,7 @@ export function stanceAdjustment(region, topic, task, phase, mode) {
     const { restraint } = restraintScenarios[topic][0];
     if (mode !== 'normal') {
       // Amplify the visible chain response more than the small joint translations.
-      const jointWeight = restraint.axis === 'coronal' ? weight : weight * 0.78;
+      const jointWeight = restraint.axis === 'coronal' ? weight : weight * 0.62;
       adjustment.knee = { ...restraint, amount: restraint.amount * jointWeight, response: 1 };
     }
     if (restraint.axis === 'coronal') {
@@ -167,9 +167,8 @@ export function stanceAdjustment(region, topic, task, phase, mode) {
   } else if (region === 'ankle') {
     const pattern = ankleCases[topic];
     adjustment.ankle = pattern.ankle * weight;
-    // A few extra degrees at the ankle can move the pelvis beyond the feet.
-    // Keep the increased compensation visible without swinging the whole chain that far.
-    adjustment.lean = pattern.lean * weight * 0.64;
+    // Ease toward a lean limit so the pelvis stays near the stance without a hard stop.
+    adjustment.lean = 9 * Math.tanh(pattern.lean * weight / 10);
     adjustment.turn = pattern.turn * weight;
     adjustment.talarGlide = pattern.shift * weight;
     adjustment.drop = pattern.lean * weight * 0.53;
