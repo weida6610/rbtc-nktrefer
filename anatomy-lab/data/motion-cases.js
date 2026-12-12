@@ -5,7 +5,8 @@ import { upperTissues } from './upper-model.js';
 import { wristDirections } from './regional-kinematics.js';
 
 export const modes = { normal: '正常', low: '限制不足', high: '限制過度' };
-const amplitudes = { normal: 0, low: 1, high: -0.54 };
+// Amplified offsets for teaching at the scale of the full-body view.
+const amplitudes = { normal: 0, low: 1.8, high: -1.55 };
 const lesson = (focus, cue, strategy, observed) => ({ focus, cue, strategy, observed });
 
 export const lessons = {
@@ -133,7 +134,11 @@ export function stanceAdjustment(region, topic, task, phase, mode) {
   };
   if (region === 'knee') {
     const { restraint } = restraintScenarios[topic][0];
-    if (mode !== 'normal') adjustment.knee = { ...restraint, amount: restraint.amount * weight, response: 1 };
+    if (mode !== 'normal') {
+      // Amplify the visible chain response more than the small joint translations.
+      const jointWeight = restraint.axis === 'coronal' ? weight : weight * 0.78;
+      adjustment.knee = { ...restraint, amount: restraint.amount * jointWeight, response: 1 };
+    }
     if (restraint.axis === 'coronal') {
       adjustment.drop = restraint.amount * 7 * weight;
       adjustment.lean = restraint.amount * 2.9 * weight;
@@ -162,7 +167,9 @@ export function stanceAdjustment(region, topic, task, phase, mode) {
   } else if (region === 'ankle') {
     const pattern = ankleCases[topic];
     adjustment.ankle = pattern.ankle * weight;
-    adjustment.lean = pattern.lean * weight;
+    // A few extra degrees at the ankle can move the pelvis beyond the feet.
+    // Keep the increased compensation visible without swinging the whole chain that far.
+    adjustment.lean = pattern.lean * weight * 0.64;
     adjustment.turn = pattern.turn * weight;
     adjustment.talarGlide = pattern.shift * weight;
     adjustment.drop = pattern.lean * weight * 0.53;
@@ -171,10 +178,11 @@ export function stanceAdjustment(region, topic, task, phase, mode) {
     const lateral = task === 'sideBend';
     const sideChallenge = topic === 'intertransverse';
     adjustment.spine = {
-      flex: (lateral ? 3 : 19) * depth,
-      bend: (lateral ? 22 : sideChallenge ? 4 : 0) * depth,
+      flex: (lateral ? 3 : 19) * depth + (sideChallenge ? 0 : lateral ? 0.5 : 3) * weight,
+      bend: (lateral ? 22 : sideChallenge ? 4 : 0) * depth + (sideChallenge ? (lateral ? 5 : 2) * weight : 0),
       twist: (sideChallenge ? 3.9 : 1.3) * weight,
-      concentrated: (topic === 'interspinous' ? 0.14 : 0.089) * weight,
+      // Keep each segment's share positive when redistributing motion.
+      concentrated: Math.max(-0.19, Math.min(0.25, (topic === 'interspinous' ? 0.14 : 0.089) * weight)),
     };
     adjustment.drop = (lateral ? 6 : 2.7) * weight;
     adjustment.pelvisTurn = (sideChallenge ? 6 : 2.6) * weight;

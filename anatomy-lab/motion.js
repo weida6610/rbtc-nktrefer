@@ -155,7 +155,7 @@ function sync() {
     el('description').textContent = exercise.description;
     const observation = exercise.chain === 'open' ? lesson.openObserved ?? lesson.observed : lesson.observed;
     el('response').textContent = (state.mode === 'normal' ? '正常參照。' : sideName() + ' · ' + modes[state.mode] + '。') +
-      observation + ' 這是設定的代償情境，單憑動作無法判定韌帶狀態。';
+      observation + ' 異常幅度已放大以便觀察。單憑動作無法判定韌帶狀態。';
   }
 
   el('views').querySelector('[data-view=posterolateral]').hidden = state.panel !== 'functional' || region === 'upper';

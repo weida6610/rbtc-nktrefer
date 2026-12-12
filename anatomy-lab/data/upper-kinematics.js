@@ -100,12 +100,11 @@ function degrees(first, second) {
 export function upperPose(task, phase, tissue, mode, selectedSide) {
   const setup = posture(task, phase);
   const axis = (upperTissues[tissue] ?? wristTissues[tissue]).motion;
-  const response = upperModes[mode].response;
   const demand = 0.09 + 0.91 * Math.sin(phase * Math.PI / 2) ** 1.45;
-  const difference = (response - upperModes.normal.response) * demand;
+  const difference = upperModes[mode].deviation * demand;
   const sideSign = selectedSide === 'left' ? -1 : 1;
-  const torsoRotation = rotation(z, sideSign * 4.2 * difference)
-    .multiply(rotation(y, sideSign * 3.8 * difference)).multiply(rotation(x, setup.pitch));
+  const torsoRotation = rotation(z, sideSign * 6.5 * difference)
+    .multiply(rotation(y, sideSign * 5.5 * difference)).multiply(rotation(x, setup.pitch));
   const inverseTorso = torsoRotation.clone().invert();
   const torso = { rotation: torsoRotation, position: setup.center.clone() };
   const arms = {};
@@ -116,7 +115,9 @@ export function upperPose(task, phase, tissue, mode, selectedSide) {
     // The reference and support arm share the task pose. Only the selected
     // arm receives the signed deviation from that reference.
     const stimulus = side === selectedSide ? difference : 0;
-    const { clavicle, scapula, shoulder } = shoulderPose(setup, axis, stimulus);
+    // Keep accessory joint translations subordinate to the visible trunk and arm motion.
+    const jointStimulus = MathUtils.clamp(stimulus, -0.8, 0.8);
+    const { clavicle, scapula, shoulder } = shoulderPose(setup, axis, jointStimulus);
     const hand = mirror(setup.grip.clone());
     if (task === 'press' && side === selectedSide) {
       hand.x += sideSign * 0.32 * difference;
