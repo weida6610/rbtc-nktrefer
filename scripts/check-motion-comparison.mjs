@@ -107,4 +107,25 @@ for (const topic of topics('knee')) {
     }
   }
 }
+// Changing the slider should only affect the abnormal model.
+for (const mode of ['low', 'high']) {
+  const state = { topic: 'LCL', side: 'right', mode, phase: 0.85, paired: true, pathLengths: true, opacity: 0.84, markers: true };
+  const knee = exaggeration => {
+    viewer.render({ ...state, exaggeration }, 'squat');
+    draw();
+    return rows.find(([label]) => label === '選定側膝外翻')[1].split(' ／ ').map(parseFloat);
+  };
+  const [normal, zero] = knee(0);
+  const [defaultNormal, defaultActive] = knee(1);
+  const [maxNormal, maxActive] = knee(1.5);
+  assert.equal(zero, normal);
+  assert.equal(defaultNormal, normal);
+  assert.equal(maxNormal, normal);
+  assert.ok(Math.abs(maxActive - normal) > Math.abs(defaultActive - normal));
+
+  const torso = exaggeration => upperPose('pushup', 0.85, 'UCL', mode, 'right', exaggeration).torso.rotation;
+  const upperNormal = upperPose('pushup', 0.85, 'UCL', 'normal', 'right').torso.rotation;
+  assert.ok(torso(0).angleTo(upperNormal) < 1e-7);
+  assert.ok(torso(1.5).angleTo(upperNormal) > torso(1).angleTo(upperNormal));
+}
 console.log({ normalChecks, pairs });

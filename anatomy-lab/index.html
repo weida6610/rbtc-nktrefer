@@ -103,6 +103,10 @@
         </div>
         <div class="timeline">
           <button type="button" class="primary play" id="motion-play" disabled>▶ 播放</button>
+          <label class="timeline-progress motion-exaggeration" id="motion-exaggeration-label" for="motion-exaggeration" hidden>
+            <span>誇張度 <output id="motion-exaggeration-value" for="motion-exaggeration">100%</output></span>
+            <input type="range" id="motion-exaggeration" min="0" max="150" step="5" value="100" disabled>
+          </label>
           <label class="timeline-progress" for="motion-progress"><span>動作進度 <output id="motion-progress-value">0%</output></span>
             <input type="range" id="motion-progress" min="0" max="100" value="0">
           </label>

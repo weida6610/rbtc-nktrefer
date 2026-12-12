@@ -16,11 +16,15 @@ const topic = identifiers.includes(preselected) ? preselected : section.default;
 const requestedTask = requested.searchParams.get('task');
 const panel = requested.searchParams.get('panel') === 'functional' || section.tasks.includes(requestedTask) ? 'functional' : 'local';
 const requestedMode = requested.searchParams.get('mode');
+const exaggerationSlider = el('exaggeration');
+const requestedExaggeration = requested.searchParams.get('exaggeration');
+if (/^\d{1,3}$/.test(requestedExaggeration ?? '')) exaggerationSlider.value = requestedExaggeration;
 const state = {
   region, panel, topic, side: requested.searchParams.get('side') === 'left' ? 'left' : 'right',
   mode: Object.hasOwn(modes, requestedMode) ? requestedMode : 'normal',
   paired: requested.searchParams.get('compare') === '1',
   pathLengths: requested.searchParams.get('length') === '1',
+  exaggeration: exaggerationSlider.valueAsNumber / 100,
   phase: 0, opacity: 0.84, markers: true, reference: false,
   view: 'oblique', local: 0, functional: section.tasks.includes(requestedTask) ? requestedTask : section.tasks[0],
 };
@@ -121,6 +125,10 @@ function sync() {
   el('side-label').textContent = sideName() + (anatomical ? '' : ' · ' + modes[state.mode]);
   el('modes').hidden = anatomical;
   el('chain').hidden = anatomical;
+  el('exaggeration-label').hidden = anatomical;
+  exaggerationSlider.disabled = anatomical || state.mode === 'normal';
+  el('exaggeration-label').title = exaggerationSlider.disabled ? '切換到限制不足或限制過度後即可調整' : '';
+  updateExaggerationReadout();
   const paired = !anatomical && state.paired;
   el('paired-label').hidden = anatomical;
   el('paired').checked = state.paired;
@@ -182,7 +190,16 @@ function sync() {
     if (enabled) url.searchParams.set(parameter, '1');
     else url.searchParams.delete(parameter);
   }
+  if (!anatomical && state.exaggeration !== 1) url.searchParams.set('exaggeration', exaggerationSlider.value);
+  else url.searchParams.delete('exaggeration');
   history.replaceState(null, '', url);
+}
+
+function updateExaggerationReadout() {
+  const value = exaggerationSlider.value + '%';
+  el('exaggeration-value').value = value;
+  const hint = { 0: '與正常相同', 100: '預設幅度' }[exaggerationSlider.value];
+  exaggerationSlider.setAttribute('aria-valuetext', hint ? value + '（' + hint + '）' : value);
 }
 
 function frame() {
@@ -334,6 +351,12 @@ el('progress').addEventListener('input', event => {
   state.phase = Number(event.target.value) / 100;
   frame();
 });
+exaggerationSlider.addEventListener('input', () => {
+  state.exaggeration = exaggerationSlider.valueAsNumber / 100;
+  updateExaggerationReadout();
+  frame();
+});
+exaggerationSlider.addEventListener('change', sync);
 el('opacity').addEventListener('input', event => {
   state.opacity = Number(event.target.value) / 100;
   frame();

@@ -267,10 +267,10 @@ export async function createUpperViewer(stage, panes) {
   }
 
   function render(state) {
-    const { task, phase, tissue, mode, side, pathLengths } = state;
+    const { task, phase, tissue, mode, side, pathLengths, exaggeration } = state;
     paired = Boolean(state.paired && panes);
     if (panes) panes[1].hidden = !paired;
-    const pose = upperPose(task, phase, tissue, mode, side);
+    const pose = upperPose(task, phase, tissue, mode, side, exaggeration);
     const normal = mode === 'normal' ? pose : upperPose(task, phase, tissue, 'normal', side);
     const key = [task, tissue, side].join('/');
     if (pathLengths && key !== baselineKey) {

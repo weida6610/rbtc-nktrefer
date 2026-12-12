@@ -123,8 +123,8 @@ const ankleCases = {
 };
 export const heelHeight = (task, phase) => task === 'calfRaise' ? 27 * phase : 0;
 
-export function stanceAdjustment(region, topic, task, phase, mode) {
-  const response = amplitudes[mode];
+export function stanceAdjustment(region, topic, task, phase, mode, exaggeration = 1) {
+  const response = amplitudes[mode] * exaggeration;
   const depth = Math.sin(phase * Math.PI / 2);
   const weight = response * depth;
   const adjustment = {

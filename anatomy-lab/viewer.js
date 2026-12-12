@@ -673,7 +673,7 @@ function stanceLink(state, mode, side = state.side) {
   const context = state.motionCase;
   if (!context) return base;
   const link = stanceAdjustment(context.region, context.topic, state.stanceTask, context.phase,
-    side === state.side && mode !== 'Normal' ? context.mode : 'normal');
+    side === state.side && mode !== 'Normal' ? context.mode : 'normal', context.exaggeration);
   return {
     ...base, ankleDorsi: base.ankleDorsi + link.ankle, shankLean: link.lean, shankTurn: link.turn,
     pelvisPitch: base.pelvisPitch + link.pitch, pelvisDrop: link.drop, pelvisTurn: link.pelvisTurn,

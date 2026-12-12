@@ -97,11 +97,11 @@ function degrees(first, second) {
   return MathUtils.radToDeg(first.angleTo(second));
 }
 
-export function upperPose(task, phase, tissue, mode, selectedSide) {
+export function upperPose(task, phase, tissue, mode, selectedSide, exaggeration = 1) {
   const setup = posture(task, phase);
   const axis = (upperTissues[tissue] ?? wristTissues[tissue]).motion;
   const demand = 0.09 + 0.91 * Math.sin(phase * Math.PI / 2) ** 1.45;
-  const difference = upperModes[mode].deviation * demand;
+  const difference = upperModes[mode].deviation * demand * exaggeration;
   const sideSign = selectedSide === 'left' ? -1 : 1;
   const torsoRotation = rotation(z, sideSign * 7.1 * difference)
     .multiply(rotation(y, sideSign * 6.1 * difference)).multiply(rotation(x, setup.pitch));

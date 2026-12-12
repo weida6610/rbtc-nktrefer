@@ -124,8 +124,9 @@ async function makeKnee(stage, panes, region, panel, report) {
         rigState.mode = state.mode === 'normal' ? 'Normal' : 'Dysfunction';
         rigState.stanceTask = demo;
         rigState.angle = taskSetup(demo).maxFlexion * state.phase;
-        rigState.activeRestraint = stanceAdjustment(region, state.topic, demo, state.phase, state.mode).knee;
-        rigState.motionCase = { region, topic: state.topic, phase: state.phase, mode: state.mode };
+        const { topic, phase, mode, exaggeration } = state;
+        rigState.activeRestraint = stanceAdjustment(region, topic, demo, phase, mode, exaggeration).knee;
+        rigState.motionCase = { region, topic, phase, mode, exaggeration };
       } else {
         Object.assign(rigState, { ap: 0, rotation: 0, coronal: 0, patellaShift: 0, patellaTilt: 0,
           fibulaGlide: 0, fibulaTurn: 0, scenario: null }, interpolate(demo, state.phase));

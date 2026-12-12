@@ -99,6 +99,14 @@
 }
 
 .motion-viewer .camera-bar, .motion-viewer .camera-buttons { flex-wrap: wrap; }
+.motion-exaggeration { flex: 0.8; min-width: 84px; }
+.motion-exaggeration output { font-variant-numeric: tabular-nums; }
+.motion-exaggeration:has(input:disabled) { color: var(--muted); }
+.motion-exaggeration input:disabled { cursor: default; }
+@media (max-width: 380px) {
+  .motion-viewer .timeline:has(.motion-exaggeration:not([hidden])) { flex-wrap: wrap; }
+  .motion-exaggeration:not([hidden]) + .timeline-progress { flex-basis: 100%; }
+}
 
 .motion-display-controls {
   display: flex;
