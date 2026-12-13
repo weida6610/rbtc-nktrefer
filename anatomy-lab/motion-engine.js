@@ -49,7 +49,7 @@ function pairRows(normal, active) {
   return active.map(([label, value]) => [label, (values.get(label) ?? '—') + ' ／ ' + value]);
 }
 
-function stanceRows(region, side, frames, pelvis) {
+function stanceRows(region, topic, side, frames, pelvis) {
   const active = frames.find(frame => frame.side === side);
   const support = frames.find(frame => frame.side !== side);
   const linked = active.linked;
@@ -61,7 +61,9 @@ function stanceRows(region, side, frames, pelvis) {
     ],
     hip: [
       ['選定側髖屈曲', degrees(linked.thighFlexion)], ['對側髖屈曲', degrees(support.linked.thighFlexion)],
-      ['選定側股骨相對髖內收', degrees(linked.thighAdduction)], ['骨盆前傾', degrees(pelvis.pitch)],
+      topic === 'pubofemoral' ? ['選定側髖外展', degrees(-linked.thighAdduction)] :
+        ['選定側股骨相對髖內收', degrees(linked.thighAdduction)],
+      ['骨盆前傾', degrees(pelvis.pitch)],
     ],
     ankle: [
       ['選定側踝背屈', degrees(linked.ankleDorsi - (linked.heel ?? 0))],
@@ -94,10 +96,10 @@ async function makeKnee(stage, panes, region, panel, report) {
       report([['膝屈曲', degrees(active.angle)], ...lengthRows(length, pathReference)]);
       return;
     }
-    const rows = stanceRows(region, rigState.side, frames, pelvis);
+    const rows = stanceRows(region, rigState.topic, rigState.side, frames, pelvis);
     const change = rigState.pathLengths ? lengthRows(selectedLength, pathReference) : [];
     if (normalResult) {
-      const normalRows = stanceRows(region, rigState.side, normalResult.frames, normalResult.pelvis);
+      const normalRows = stanceRows(region, rigState.topic, rigState.side, normalResult.frames, normalResult.pelvis);
       report(pairRows([...normalRows, ...(rigState.pathLengths ? lengthRows(normalResult.selectedLength, pathReference) : [])],
         [...rows, ...change]));
     } else {

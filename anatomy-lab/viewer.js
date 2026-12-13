@@ -525,9 +525,9 @@ function measureLigaments(rig, visible) {
     .map(([id, ligament]) => [id, ligament.update(rig)]));
 }
 
-function fitSupportLeg(rig, frame, hip, referenceHip) {
+function fitLegToHip(rig, frame, hip, referenceHip, preserveBend = false) {
   const referenceKnee = rig.tibia.position.clone();
-  const knee = supportKneeAt(hip, referenceKnee, referenceHip, rig.activeAnkle);
+  const knee = supportKneeAt(hip, referenceKnee, referenceHip, rig.activeAnkle, preserveBend);
   const thighSwing = new THREE.Quaternion().setFromUnitVectors(referenceHip.clone().sub(referenceKnee).normalize(),
     hip.clone().sub(knee).normalize());
   const shinSwing = new THREE.Quaternion().setFromUnitVectors(referenceKnee.clone().sub(rig.activeAnkle).normalize(),
@@ -556,15 +556,20 @@ function readLegMotion(rig, frame) {
 function applyHipChallenge(rig, frame) {
   const { hipAxis, hipResponse } = frame.linked;
   if (!hipResponse) return;
-  let legRotation;
-  if (hipAxis === 'extension') {
-    // Near straight knees, transmit the remaining motion through the fixed ankle pivot.
-    const thighExtension = Math.min(hipResponse, Math.max(0, frame.angle * 0.78));
-    rig.femur.quaternion.premultiply(tilt.setFromAxisAngle(lateralAxis, deg(thighExtension)));
-    legRotation = tilt.setFromAxisAngle(lateralAxis, deg(hipResponse - thighExtension));
-  } else {
-    legRotation = tilt.setFromAxisAngle(anterior, deg(-hipResponse));
+  if (hipAxis === 'abduction') {
+    const referenceHip = hipPosition(rig);
+    const hip = referenceHip.clone();
+    // Apply the coronal change at the hip and solve the leg with a fixed foot.
+    hip.x += 0.45 * Math.tanh(hipResponse / 12);
+    const reach = rig.tibia.position.distanceTo(referenceHip) + rig.tibia.position.distanceTo(rig.activeAnkle);
+    hip.sub(rig.activeAnkle).clampLength(0, reach).add(rig.activeAnkle);
+    fitLegToHip(rig, frame, hip, referenceHip, true);
+    return;
   }
+  // Near straight knees, transmit the remaining extension through the fixed ankle pivot.
+  const thighExtension = Math.min(hipResponse, Math.max(0, frame.angle * 0.78));
+  rig.femur.quaternion.premultiply(tilt.setFromAxisAngle(lateralAxis, deg(thighExtension)));
+  const legRotation = tilt.setFromAxisAngle(lateralAxis, deg(hipResponse - thighExtension));
   for (const bone of [rig.tibia, rig.femur]) {
     bone.position.sub(rig.activeAnkle).applyQuaternion(legRotation).add(rig.activeAnkle);
     bone.quaternion.premultiply(legRotation);
@@ -647,7 +652,8 @@ function solveStance(stance, frames, state) {
   const socketLift = (driverMotion.ring ?? 0) * 0.009;
   const pelvis = fitSharedPelvis(leftDrives, hipPosition(driver), pelvisRotation(driverMotion), reach, support.activeAnkle, socketLift);
   if (pelvis.supportHip.distanceToSquared(supportHip) > 1e-10) {
-    fitSupportLeg(support, supportFrame, pelvis.supportHip, supportHip);
+    const preserveBend = driverMotion.hipAxis === 'abduction' && driverMotion.hipResponse !== 0;
+    fitLegToHip(support, supportFrame, pelvis.supportHip, supportHip, preserveBend);
     applyVisibility(support, state, supportFrame);
   }
   stance.pelvis.position.copy(pelvis.position);

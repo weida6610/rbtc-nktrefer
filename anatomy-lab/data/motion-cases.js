@@ -45,7 +45,7 @@ export const lessons = {
     '看選定側伸髖時，骨盆、股骨及對側膝踝如何維持兩足支撐。'),
   pubofemoral: lesson('髖外展與前下方關節囊', '比較髖外展、股骨方向及骨盆側移。',
     '用扶架深蹲探索可控制的站距和深度，逐次調整站距或負荷。',
-    '看股骨相對骨盆的外展，以及骨盆側移。'),
+    '雙足固定，從前側比較選定側股骨相對骨盆的外展，以及小幅骨盆側移。'),
   symphysis: lesson('骨盆環的微量剪移', '觀察左右髖骨與薦骨共用的骨盆環在承重中的小幅運動。',
     '以雙腳受力一致的短幅坐站練習，觀察左右下肢的推地時機。',
     '比較骨盆環微動與髖、膝的承重配合。'),
@@ -162,8 +162,13 @@ export function stanceAdjustment(region, topic, task, phase, mode, exaggeration 
     if (axis === 'lumbar') adjustment.lumbar = quantity;
     if (axis === 'ring') adjustment.ring = quantity;
     adjustment.pitch = axis === 'extension' || axis === 'sacrum' ? quantity * 0.74 : 0;
-    adjustment.drop = axis === 'abduction' || axis === 'ring' || axis === 'lumbar' ? quantity * 0.66 : quantity * 0.23;
-    adjustment.pelvisTurn = quantity * 0.2;
+    if (axis === 'abduction') {
+      adjustment.drop = 2.4 * Math.tanh(quantity / 14);
+      adjustment.pelvisTurn = 3 * Math.tanh(quantity / 14);
+    } else {
+      adjustment.drop = axis === 'ring' || axis === 'lumbar' ? quantity * 0.66 : quantity * 0.23;
+      adjustment.pelvisTurn = quantity * 0.2;
+    }
   } else if (region === 'ankle') {
     const pattern = ankleCases[topic];
     adjustment.ankle = pattern.ankle * weight;

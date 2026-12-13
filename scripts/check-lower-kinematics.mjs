@@ -33,21 +33,38 @@ for (const region of ['knee', 'hip', 'ankle', 'spine']) {
   const uprightHip = {};
   for (const topic of branches[region].flat(Infinity).filter(id => localMotions[id])) {
     for (const task of regions[region].tasks) for (const side of ['left', 'right']) {
-      for (const mode of ['normal', 'low', 'high']) for (const phase of [0, 0.25, 0.5, 0.75, 1]) {
+      const normalAdduction = new Map();
+      const conditions = [['normal', 1], ['low', 1], ['high', 1]];
+      if (topic === 'pubofemoral') conditions.push(['low', 0], ['high', 0], ['low', 1.5], ['high', 1.5]);
+      for (const [mode, exaggeration] of conditions) for (const phase of [0, 0.25, 0.5, 0.75, 1]) {
         const state = {
           angle: phase * taskSetup(task).maxFlexion, chain: 'CKC', bilateral: true,
           side, topic, highlight: topic, stanceTask: task, attachments: true,
           visible: Object.fromEntries(Object.keys({ ...structures, ...chainStructures }).map(id => [id, !ligaments.includes(id) || id === topic])),
           ligamentOpacity: Object.fromEntries(ligaments.map(id => [id, 1])), boneOpacity: 0.85,
           activeRestraint: stanceAdjustment(region, topic, task, phase, mode).knee,
-          motionCase: { region, topic, phase, mode },
+          motionCase: { region, topic, phase, mode, exaggeration },
         };
         const frames = stance.legs.map(leg => {
           const condition = leg.side === side && mode !== 'normal' ? 'Dysfunction' : 'Normal';
           return { ...pose(leg.side === side ? state : { ...state, activeRestraint: null }, condition),
             side: leg.side, mode: condition, linked: stanceLink(state, condition, leg.side) };
         });
-        solveStance(stance, frames, state);
+        const { pelvis } = solveStance(stance, frames, state);
+        if (topic === 'pubofemoral') {
+          const context = [task, side, mode, exaggeration, phase].join('/');
+          const { thighAdduction } = frames.find(frame => frame.side === side).linked;
+          assert.ok(Math.abs(pelvis.lateralShift) < 40, 'pelvis lost the support stance ' + context);
+          assert.ok(Math.abs(pelvis.drop) < 5, 'excessive pelvic tilt ' + context);
+          const [left, right] = stance.legs.map(leg => world(leg.tibia, new Vector3()));
+          assert.ok(left.x - right.x > 0.5, 'knees crossed ' + context);
+          if (mode === 'normal') normalAdduction.set(phase, thighAdduction);
+          else if (exaggeration === 0) assert.ok(Math.abs(thighAdduction - normalAdduction.get(phase)) < tolerance);
+          else if (phase >= 0.25) {
+            const direction = mode === 'low' ? -1 : 1;
+            assert.ok(direction * (thighAdduction - normalAdduction.get(phase)) > 0, 'wrong hip direction ' + context);
+          }
+        }
         if (topic === 'iliofemoral' && phase === 0) {
           uprightHip[mode] = frames.find(frame => frame.side === side).linked.thighFlexion;
           if (mode === 'high') assert.ok(uprightHip.low < uprightHip.normal && uprightHip.normal < uprightHip.high);

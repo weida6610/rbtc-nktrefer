@@ -58,15 +58,21 @@ export function fitSharedPelvis(leftDrives, driverHip, desiredRotation, supportR
   };
 }
 
-export function supportKneeAt(hip, referenceKnee, referenceHip, ankle = ankleCenter) {
+export function supportKneeAt(hip, referenceKnee, referenceHip, ankle = ankleCenter, preserveBend = false) {
   const shin = referenceKnee.clone().sub(ankle);
   const shinLength = shin.length();
   const thighLength = referenceHip.distanceTo(referenceKnee);
   const reach = hip.clone().sub(ankle);
   const distance = reach.length();
   reach.divideScalar(distance);
-  // Choose the forward knee solution consistently, including at full extension.
-  const bend = new Vector3(0, 0, 1).addScaledVector(reach, -reach.z).normalize();
+  const bend = new Vector3(0, 0, 1);
+  if (preserveBend) {
+    const originalAxis = referenceHip.clone().sub(ankle).normalize();
+    const originalBend = shin.clone().addScaledVector(originalAxis, -shin.dot(originalAxis));
+    if (originalBend.lengthSq() > 1e-8) bend.copy(originalBend).normalize();
+  }
+  // Use the forward direction when the reference leg is straight.
+  bend.addScaledVector(reach, -bend.dot(reach)).normalize();
   const along = (shinLength ** 2 - thighLength ** 2 + distance ** 2) / (2 * distance);
   const height = Math.sqrt(Math.max(0, shinLength ** 2 - along ** 2));
   return ankle.clone().addScaledVector(reach, along).addScaledVector(bend, height);
